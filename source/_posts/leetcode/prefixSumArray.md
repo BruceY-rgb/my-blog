@@ -162,3 +162,95 @@ class NumMatrix:
 但是有些场景是没有逆运算的，比如 $max(x, 8) = 8$，那么我们无法推算出x的具体应该是多少
 
 想要同时解决这两个问题，就需要更高级的数据结构，最通用的解决方案是 **线段树**
+
+## 4. 前缀和技巧经典习题
+
+### 4.1 前缀和
+
+#### 1. 矩阵区域和
+
+[1314. 矩阵区域和](https://leetcode.cn/problems/matrix-block-sum/description/)
+
+```python
+class Solution:
+    def matrixBlockSum(self, mat: List[List[int]], k: int) -> List[List[int]]:
+        m = len(mat)
+        n = len(mat[0])
+        res = [[0] * n for _ in range(m)]
+        numMatrix = NumMatrix(mat)
+        for i in range(m):
+            for j in range(n):
+                x1, y1 = max(0, i - k), max(0, j - k)
+                x2, y2 = min(m - 1, i + k), min(n - 1, j + k)
+
+                res[i][j] = numMatrix.sumRegion(x1, y1, x2, y2)
+
+        return res
+
+class NumMatrix:
+    # 定义：preSum[i][j] 记录 matrix 中子矩阵 [0, 0, i-1, j-1] 的元素和
+    def __init__(self, matrix):
+        m, n = len(matrix), len(matrix[0])
+        # 构造前缀和矩阵
+        self.preSum = [[0] * (n + 1) for _ in range(m + 1)]
+        for i in range(1, m + 1):
+            for j in range(1, n + 1):
+                # 计算每个矩阵 [0, 0, i, j] 的元素和
+                self.preSum[i][j] = (self.preSum[i - 1][j] + self.preSum[i][j - 1] +
+                                     matrix[i - 1][j - 1] - self.preSum[i - 1][j - 1])
+
+    # 计算子矩阵 [x1, y1, x2, y2] 的元素和
+    def sumRegion(self, x1, y1, x2, y2):
+        # 目标矩阵之和由四个相邻矩阵运算获得
+        return (self.preSum[x2 + 1][y2 + 1] - self.preSum[x1][y2 + 1] - self.preSum[x2 + 1][y1] + self.preSum[x1][y1])
+```
+
+
+#### 2. 寻找数组的中心下标
+
+[724. 寻找数组的中心下标](https://leetcode.cn/problems/find-pivot-index/description/)
+
+```python
+class Solution:
+    def pivotIndex(self, nums: List[int]) -> int:
+        n = len(nums) + 1
+        preSum = [0] * n
+        
+        for i in range(1, n):
+            preSum[i] = preSum[i - 1] + nums[i - 1]
+
+        for i in range(n - 1):
+            if preSum[i] == preSum[-1] - preSum[i + 1]:
+                return i
+
+        return -1
+```
+
+### 4.2 前缀积
+
+#### 1. 除自身以外数组的乘积
+
+[238.除了自身以外数组的乘积](https://leetcode.cn/problems/product-of-array-except-self/)
+
+```python
+class Solution:
+    def productExceptSelf(self, nums: List[int]) -> List[int]:
+        n = len(nums) + 1
+        preProduct = [1] * n
+        postProduct = [1] * n
+
+        for i in range(1, n):
+            preProduct[i] = preProduct[i - 1] * nums[i - 1]
+            postProduct[n - i - 1] = postProduct[n - i] * nums[n - i - 1]
+
+        res = [None] * (n - 1)
+        for i in range(n - 1):
+            res[i] = preProduct[i] * postProduct[i + 1]
+
+        return res
+```
+
+#### 2. 最后k个数的乘积
+
+[1352.最后K个数的乘积](https://labuladong.online/zh/algo/problem-set/perfix-sum/)
+
