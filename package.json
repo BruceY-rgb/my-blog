@@ -5,27 +5,34 @@
   "type": "module",
   "description": "BruceY's AstroPaper-based personal blog",
   "scripts": {
-    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "dev": "bun run migrate:content && ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "migrate:content": "bun scripts/migrate-hexo-content.mjs",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "format:check": "prettier --check astro.config.ts astro-paper.config.ts src scripts/migrate-hexo-content.mjs package.json tsconfig.json .prettierrc.json .github/workflows/deploy.yml MIGRATION_NOTES.md ASTROPAPER_BASE.md",
     "format": "prettier --write astro.config.ts astro-paper.config.ts src scripts/migrate-hexo-content.mjs package.json tsconfig.json .prettierrc.json .github/workflows/deploy.yml MIGRATION_NOTES.md ASTROPAPER_BASE.md",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro check && ASTRO_TELEMETRY_DISABLED=1 astro build && pagefind --site dist",
+    "build": "bun run migrate:content && ASTRO_TELEMETRY_DISABLED=1 astro check && ASTRO_TELEMETRY_DISABLED=1 astro build && pagefind --site dist",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "7.2.4",
+    "@astrojs/react": "^6.0.5",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.3",
+    "@codesandbox/sandpack-react": "^2.20.0",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.2",
     "astro": "^7.0.3",
     "gray-matter": "^4.0.3",
     "pagefind": "^1.5.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "tailwindcss": "4.3.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "prettier": "3.9.3",
     "prettier-plugin-astro": "0.14.1",
     "typescript": "^6.0.3"

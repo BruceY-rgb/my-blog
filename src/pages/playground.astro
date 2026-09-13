@@ -1,0 +1,25 @@
+---
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import SandpackPlayground from "../components/react/SandpackPlayground";
+import { useStateRoutePlayground } from "../data/sandpack/useStateRoute";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="互动代码实验室 | BruceY's Blog"
+  description="可在浏览器中编辑并运行的前端代码示例。"
+>
+  <Header />
+  <main id="main-content" class="flex-1 py-8 sm:py-12">
+    <section class="app-layout mb-8 sm:mb-10">
+      <p class="mb-3 text-sm font-medium text-accent">Interactive Lab</p>
+      <h1 class="page-title">用 useState 切换页面</h1>
+      <p class="page-copy">从文件树切换示例文件；保存式修改会在右侧预览中即时生效。</p>
+    </section>
+    <section class="playground-shell mx-auto w-full max-w-[90rem] px-4 sm:px-6">
+      <SandpackPlayground client:only="react" {...useStateRoutePlayground} />
+    </section>
+  </main>
+  <Footer />
+</Base>

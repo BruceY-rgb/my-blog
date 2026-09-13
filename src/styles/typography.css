@@ -17,7 +17,97 @@
     @apply bg-muted/75 text-foreground rounded p-1 break-words before:content-none after:content-none;
   }
   .article pre {
-    @apply border-border border;
+    @apply border-border relative my-7 overflow-x-auto border;
+    border-radius: 0.25rem;
+    background: #f6f8fa;
+    color: #24292e;
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 38%, transparent);
+  }
+  .article pre.astro-code {
+    background: color-mix(in srgb, var(--background) 88%, #d9e4ee) !important;
+    color: var(--shiki-light) !important;
+  }
+  .article pre.astro-code span {
+    color: var(--shiki-light) !important;
+  }
+  .article pre[data-language] {
+    padding-top: 3.1rem;
+  }
+  .article pre[data-language]::before {
+    content: attr(data-language);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    height: 2.35rem;
+    padding-inline: 1.15rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    color: var(--muted-foreground);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .article pre[data-language="plaintext"]::before {
+    content: "text";
+  }
+  .article .code-block-toggle {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.65rem;
+    z-index: 1;
+    border: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 1.8rem;
+    block-size: 1.8rem;
+    border-radius: 0.2rem;
+    padding: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+  }
+  .article .code-block-toggle svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    transition: transform 150ms ease;
+  }
+  .article .code-block-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .article .code-block-toggle:hover {
+    background: color-mix(in srgb, var(--muted) 72%, transparent);
+    color: var(--foreground);
+  }
+  .article pre.is-collapsed {
+    block-size: 2.35rem;
+    min-block-size: 0;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+  .article pre.is-collapsed > code {
+    display: none;
+  }
+  [data-theme="dark"] .article pre {
+    background: #1c2332;
+    color: #dce3ee;
+    border-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 72%, transparent);
+  }
+  [data-theme="dark"] .article pre.astro-code {
+    background: color-mix(in srgb, var(--background) 74%, #111827) !important;
+    color: var(--shiki-dark) !important;
+  }
+  [data-theme="dark"] .article pre.astro-code span {
+    color: var(--shiki-dark) !important;
   }
   .article blockquote {
     @apply border-l-accent/80 opacity-80;
@@ -30,6 +120,42 @@
     @apply border-border border p-2;
   }
   .admonition {
-    @apply border-l-accent bg-muted/50 my-6 border-l-4 px-4 py-3;
+    --admonition-accent: var(--accent);
+    @apply my-7 border-l-4 px-5 py-4;
+    border-color: var(--admonition-accent);
+    background: color-mix(in srgb, var(--admonition-accent) 8%, var(--background));
+  }
+  .article .admonition > :last-child {
+    margin-bottom: 0;
+  }
+  .article .admonition__title {
+    margin: 0 0 0.6rem;
+    color: var(--admonition-accent);
+    font-size: 0.85em;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .article .admonition--tip,
+  .article .admonition--example {
+    --admonition-accent: #087b71;
+  }
+  .article .admonition--info {
+    --admonition-accent: #006cac;
+  }
+  .article .admonition--warning {
+    --admonition-accent: #b45309;
+  }
+  .article .admonition--question {
+    --admonition-accent: #7c3f9d;
+  }
+  [data-theme="dark"] .article .admonition--tip,
+  [data-theme="dark"] .article .admonition--example {
+    --admonition-accent: #5ec4b7;
+  }
+  [data-theme="dark"] .article .admonition--warning {
+    --admonition-accent: #f1ad62;
+  }
+  [data-theme="dark"] .article .admonition--question {
+    --admonition-accent: #c79ae5;
   }
 }

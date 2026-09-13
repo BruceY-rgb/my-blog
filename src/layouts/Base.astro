@@ -65,5 +65,36 @@ const socialImage = new URL(image, Astro.site).href;
       href="#main-content">跳到正文</a
     >
     <slot />
+    <script>
+      const codeBlocks = document.querySelectorAll<HTMLElement>(".article pre[data-language]");
+
+      codeBlocks.forEach((codeBlock, index) => {
+        codeBlock.id ||= `code-block-${index + 1}`;
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "code-block-toggle";
+        toggle.setAttribute("aria-controls", codeBlock.id);
+        toggle.innerHTML = `
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="m3 6 5 5 5-5" />
+          </svg>
+        `;
+
+        const updateToggle = (isExpanded: boolean) => {
+          toggle.setAttribute("aria-expanded", String(isExpanded));
+          toggle.setAttribute("aria-label", isExpanded ? "收起代码块" : "展开代码块");
+          toggle.title = isExpanded ? "收起代码块" : "展开代码块";
+        };
+
+        updateToggle(true);
+        toggle.addEventListener("click", () => {
+          const isCollapsed = codeBlock.classList.toggle("is-collapsed");
+          updateToggle(!isCollapsed);
+        });
+
+        codeBlock.append(toggle);
+      });
+    </script>
   </body>
 </html>

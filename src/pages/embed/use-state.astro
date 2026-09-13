@@ -1,0 +1,35 @@
+---
+import SandpackPlayground from "../../components/react/SandpackPlayground";
+import { useStateRoutePlayground } from "../../data/sandpack/useStateRoute";
+import "../../styles/global.css";
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfbf7" />
+    <meta name="robots" content="noindex" />
+    <title>用 useState 切换页面 · 互动演示</title>
+    <script is:inline>
+      const savedTheme = localStorage.getItem("theme");
+      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      const theme = savedTheme ?? systemTheme;
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    </script>
+  </head>
+  <body class="bg-background text-foreground min-h-svh font-sans">
+    <SandpackPlayground client:only="react" {...useStateRoutePlayground} />
+  </body>
+</html>
+
+<style>
+  html,
+  body {
+    margin: 0;
+  }
+</style>

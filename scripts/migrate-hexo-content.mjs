@@ -11,6 +11,7 @@ const outputPagesDir = path.join(outputContentDir, "pages");
 const publicDir = path.join(root, "astro-public");
 const siteBasePath = "/my-blog";
 const imageExtension = /\.(avif|gif|jpe?g|png|svg|webp)$/i;
+const overwrite = process.argv.includes("--overwrite");
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -19,8 +20,7 @@ function walk(dir) {
   });
 }
 
-function removeGeneratedDirectory(dir) {
-  fs.rmSync(dir, { recursive: true, force: true });
+function ensureDirectory(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
@@ -129,7 +129,8 @@ function renderNotes(report) {
   return `# Hexo → Astro 迁移说明
 
 此文件由 \`bun run migrate:content\` 生成。脚本只读取 \`source/\`，并复制到
-\`src/content/\` 与 \`astro-public/\`，不会删除任何 Hexo 文章或资源。
+\`src/content/\` 与 \`astro-public/\`，不会删除任何 Hexo 文章或资源。默认不会覆盖
+已经存在于 \`src/content/\` 的 Astro 文章；传入 \`--overwrite\` 才会更新它们。
 
 ## 迁移规则
 
@@ -148,6 +149,7 @@ function renderNotes(report) {
 | 项目 | 数量 |
 | --- | ---: |
 | Markdown 文章 | ${report.posts} |
+| 保留的已有 Astro 文章 | ${report.skippedPosts} |
 | 文章内图片资源 | ${report.images} |
 | 分类 | ${report.categories.size} |
 | 标签 | ${report.tags.size} |
@@ -159,8 +161,9 @@ ${issues}
 `;
 }
 
-removeGeneratedDirectory(outputContentDir);
-removeGeneratedDirectory(publicDir);
+ensureDirectory(outputPostsDir);
+ensureDirectory(outputPagesDir);
+ensureDirectory(publicDir);
 
 const report = {
   posts: 0,
@@ -168,6 +171,7 @@ const report = {
   categories: new Set(),
   tags: new Set(),
   legacyAssets: 0,
+  skippedPosts: 0,
   issues: [],
 };
 
@@ -233,8 +237,12 @@ for (const sourceFile of postFiles) {
     sourcePath: relativePath,
   });
   const destination = path.join(outputPostsDir, relativePath);
-  fs.mkdirSync(path.dirname(destination), { recursive: true });
-  fs.writeFileSync(destination, matter.stringify(content, data));
+  if (overwrite || !fs.existsSync(destination)) {
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, matter.stringify(content, data));
+  } else {
+    report.skippedPosts += 1;
+  }
 
   for (const reference of referencedLocalAssets(parsed.content)) {
     const asset = safeAssetPath(sourceFile, reference);
@@ -255,14 +263,16 @@ if (fs.existsSync(aboutSource)) {
     'src="/img/',
     'src="/my-blog/img/',
   );
-  fs.mkdirSync(outputPagesDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(outputPagesDir, "about.md"),
-    matter.stringify(content, {
-      title: String(parsed.data.title ?? "关于"),
-      description: String(parsed.data.description ?? ""),
-    }),
-  );
+  const aboutDestination = path.join(outputPagesDir, "about.md");
+  if (overwrite || !fs.existsSync(aboutDestination)) {
+    fs.writeFileSync(
+      aboutDestination,
+      matter.stringify(content, {
+        title: String(parsed.data.title ?? "关于"),
+        description: String(parsed.data.description ?? ""),
+      }),
+    );
+  }
 }
 
 fs.writeFileSync(path.join(root, "MIGRATION_NOTES.md"), renderNotes(report));

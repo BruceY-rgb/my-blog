@@ -1,0 +1,274 @@
+.sandpack-workbench-shell {
+  --workbench-height: clamp(38rem, 68vw, 48rem);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  overflow: hidden;
+}
+
+.sandpack-workbench-shell:fullscreen {
+  --workbench-height: calc(100dvh - 3.1rem);
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  background: var(--background);
+}
+
+.sandpack-workbench__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.1rem;
+  padding: 0.55rem 0.7rem 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 76%, var(--background));
+}
+
+.sandpack-workbench__context {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--muted-foreground);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sandpack-workbench__status {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.sandpack-workbench__commands {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.sandpack-workbench__command {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid transparent;
+  padding: 0;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.sandpack-workbench__command:hover,
+.sandpack-workbench__command[aria-pressed="true"] {
+  border-color: var(--border);
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.sandpack-workbench__command svg,
+.sandpack-workbench__panel-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+}
+
+.sandpack-workbench__viewport {
+  width: 100%;
+  overflow: auto;
+}
+
+.sandpack-workbench-shell:fullscreen .sandpack-workbench__viewport {
+  height: var(--workbench-height);
+}
+
+.sandpack-workbench.sp-layout {
+  display: grid !important;
+  width: max(100%, 58rem);
+  min-width: 58rem;
+  height: var(--workbench-height);
+  min-height: var(--workbench-height);
+  grid-template-areas: "explorer explorer-resizer editor preview-resizer preview";
+  grid-template-columns: var(--explorer-width) 0.55rem minmax(26rem, 1fr) 0.55rem var(--preview-width);
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--background) !important;
+  overflow: hidden;
+}
+
+.sandpack-workbench-shell[data-explorer-open="false"] .sandpack-workbench.sp-layout {
+  grid-template-columns: 2.25rem 0 minmax(26rem, 1fr) 0.55rem var(--preview-width);
+}
+
+.sandpack-workbench-shell[data-preview-open="false"] .sandpack-workbench.sp-layout {
+  grid-template-columns: var(--explorer-width) 0.55rem minmax(26rem, 1fr) 0 0;
+}
+
+.sandpack-workbench-shell[data-explorer-open="false"][data-preview-open="false"] .sandpack-workbench.sp-layout {
+  grid-template-columns: 2.25rem 0 minmax(26rem, 1fr) 0 0;
+}
+
+.sandpack-workbench__explorer,
+.sandpack-workbench__editor,
+.sandpack-workbench__preview {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sandpack-workbench__explorer {
+  grid-area: explorer;
+  background: color-mix(in srgb, var(--muted) 70%, var(--background));
+  color: var(--foreground);
+}
+
+.sandpack-workbench__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.9rem 1rem 0.55rem;
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sandpack-workbench__panel-toggle {
+  display: grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  padding: 0;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.sandpack-workbench__panel-toggle:hover,
+.sandpack-workbench__panel-toggle[aria-pressed="true"] {
+  border-color: var(--border);
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.sandpack-workbench__explorer .sp-file-explorer {
+  height: calc(100% - 2.25rem);
+  padding: 0.2rem 0.45rem 1rem;
+  overflow: auto;
+}
+
+.sandpack-workbench__editor {
+  grid-area: editor;
+  background: var(--background);
+}
+
+.sandpack-workbench__editor > .sp-stack {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.sandpack-workbench__editor .sp-code-editor {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+.sandpack-workbench__editor .sp-cm,
+.sandpack-workbench__editor .cm-editor {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.sandpack-workbench__editor .cm-scroller {
+  min-height: 0;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.sandpack-workbench__preview .sp-preview {
+  height: 100%;
+}
+
+.sandpack-workbench__preview {
+  grid-area: preview;
+  background: #fdfdfd;
+}
+
+.sandpack-workbench__resizer {
+  position: relative;
+  z-index: 2;
+  min-height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.sandpack-workbench__resizer::after {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--border);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.sandpack-workbench__resizer:hover::after,
+.sandpack-workbench__resizer:focus-visible::after,
+.sandpack-workbench-shell[data-resizing="true"] .sandpack-workbench__resizer::after {
+  width: 2px;
+  background: var(--accent);
+}
+
+.sandpack-workbench__resizer--explorer {
+  grid-area: explorer-resizer;
+}
+
+.sandpack-workbench__resizer--preview {
+  grid-area: preview-resizer;
+}
+
+.sandpack-workbench-shell[data-explorer-open="false"] .sandpack-workbench__resizer--explorer,
+.sandpack-workbench-shell[data-preview-open="false"] .sandpack-workbench__preview,
+.sandpack-workbench-shell[data-preview-open="false"] .sandpack-workbench__resizer--preview {
+  display: none;
+}
+
+.sandpack-workbench-shell[data-explorer-open="false"] .sandpack-workbench__eyebrow {
+  height: 100%;
+  justify-content: center;
+  padding: 0.7rem 0;
+}
+
+.sandpack-workbench-shell[data-explorer-open="false"] .sandpack-workbench__eyebrow-label,
+.sandpack-workbench-shell[data-explorer-open="false"] .sandpack-workbench__explorer .sp-file-explorer {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sandpack-workbench.sp-layout {
+    transition: grid-template-columns 180ms ease-out;
+  }
+
+  .sandpack-workbench-shell[data-resizing="true"] .sandpack-workbench.sp-layout {
+    transition: none;
+  }
+}
