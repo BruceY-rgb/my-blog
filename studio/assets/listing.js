@@ -1,6 +1,25 @@
 import { all, one, view, home, make, icon, saved, paintSaved, notice } from "./ui.js";
 import { loadSearch, match, highlight } from "./search.js";
 
+// The same cards are rendered by Hugo on article and taxonomy pages, and
+// created dynamically by search and filters. A cached 404 may predate this script.
+function useFallback(image) {
+  const fallback = image.dataset.fallback;
+  if (!fallback) return;
+  delete image.dataset.fallback;
+  if (image.getAttribute("src") !== fallback) image.src = fallback;
+}
+document.addEventListener(
+  "error",
+  ({ target }) => {
+    if (target instanceof HTMLImageElement) useFallback(target);
+  },
+  true,
+);
+for (const image of all("img[data-fallback]")) {
+  if (image.complete && !image.naturalWidth) useFallback(image);
+}
+
 export function listing() {
   const source = one("#catalog"),
     posts = JSON.parse(source.textContent);
@@ -13,6 +32,7 @@ export function listing() {
     .sort((a, b) => a.featured - b.featured);
   const size = Number(source.dataset.size);
   const mobile = matchMedia("(max-width:720px)");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const labels = new Map(posts.map((post) => [post.topic, post.label]));
   const topics = [...labels.keys()];
   const isHome = view === "home",
@@ -178,7 +198,9 @@ export function listing() {
       const card = one("#card").content.firstElementChild.cloneNode(true);
       card.className = tiles ? "tile" : "row";
       one("a", card).href = post.url + (anchor ? "#" + encodeURIComponent(anchor) : "");
-      one("img", card).src = post.cover;
+      const image = one("img", card);
+      image.dataset.fallback = post.fallback;
+      image.src = post.cover;
       for (const time of all("time", card))
         time.textContent = post.date.startsWith("1970.") ? "日期待补" : post.date;
       for (const span of all(".line>span,.byline span", card))
@@ -195,6 +217,7 @@ export function listing() {
   function reset() {
     topic = "";
     latest = false;
+    grid = isHome;
     box.value = "";
     refresh();
     box.focus();
@@ -209,7 +232,17 @@ export function listing() {
       if (one(".noresults", out)) letter.style.animation = "none";
       art.append(letter);
     }
-    area.append(art, make("h3", "", noSaved ? "还没有收藏" : "没有匹配的文章"));
+    let help = "缩短关键词，或者换一个主题试试。";
+    if (noSaved) help = "点一下文章旁边的书签，稍后可以在这里接着读。";
+    else if (topic)
+      help = box.value.trim()
+        ? "试试移除当前专题，保留搜索词。"
+        : "试试移除当前专题，查看其他收藏。";
+    area.append(
+      art,
+      make("h3", "", noSaved ? "还没有收藏" : "没有匹配的文章"),
+      make("p", "", help),
+    );
     const choices = make("div");
     if (noSaved) {
       const link = make("a", "mini", "浏览精选");
@@ -218,7 +251,7 @@ export function listing() {
     } else {
       if (topic)
         choices.append(
-          button("mini", "搜索全部专题", () => {
+          button("mini", box.value.trim() ? "搜索全部专题" : "移除专题", () => {
             topic = "";
             refresh();
           }),
@@ -278,6 +311,8 @@ export function listing() {
           one("#recent").content.cloneNode(true),
           list(rows.slice(0, 7)),
         );
+      } else if (view === "archive" && q) {
+        fragment.append(list(rows));
       } else if (monthly) {
         const groups = new Map();
         for (const r of rows) {
@@ -308,6 +343,8 @@ export function listing() {
         }
       }
       out.replaceChildren(fragment);
+      if (!q && !initial && !more && !reduceMotion.matches)
+        out.animate?.([{ opacity: 0.75 }, { opacity: 1 }], { duration: 200 });
     }
     paintSaved(out);
     if (previousY) requestAnimationFrame(() => scrollTo(0, previousY));
@@ -374,7 +411,6 @@ export function listing() {
       links[selected].scrollIntoView({ block: "nearest" });
     }
   };
-  one("#key").onclick = () => box.focus();
   one("#scope").onclick = () => {
     topic = "";
     refresh();

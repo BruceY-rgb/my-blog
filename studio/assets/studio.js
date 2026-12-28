@@ -42,21 +42,49 @@ window.addEventListener("storage", (event) => {
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) resync();
 });
-document.addEventListener("keydown", (event) => {
-  if (event.isComposing || one("#light[open]")) return;
-  const shortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
-  if (
-    shortcut ||
-    (event.key === "/" && !event.target.closest("input,textarea,[contenteditable]"))
-  ) {
-    event.preventDefault();
-    const input = one("#q");
-    if (input) {
-      input.focus();
-      input.select();
-      input.scrollIntoView({ block: "nearest" });
-    } else location.assign(home + "search/");
+// Load React and kbar only after a reader invokes the palette.
+async function commands() {
+  try {
+    const bar = await import(home + "embed/assets/commands.js");
+    bar.toggle();
+  } catch (error) {
+    console.error(error);
+    notice("命令面板未加载，请刷新后重试");
   }
-});
+}
+for (const trigger of document.querySelectorAll("[data-commands]"))
+  trigger.onclick = commands;
+document.addEventListener("studio:commands", commands);
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.isComposing || one("#light[open]")) return;
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      (event.key.toLowerCase() === "k" || event.code === "KeyK")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) commands();
+      return;
+    }
+    if (
+      event.key === "/" &&
+      !event.target.closest("input,textarea,select,[contenteditable]") &&
+      !one("#kbar-search")
+    ) {
+      event.preventDefault();
+      const input = one("#q");
+      if (input) {
+        input.focus();
+        input.select();
+        input.scrollIntoView({ block: "nearest" });
+      } else location.assign(home + "search/");
+    }
+  },
+  true,
+);
 if (one("#catalog")) listing();
 if (view === "read") reader();

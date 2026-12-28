@@ -3,7 +3,10 @@
 <article class="{{ .kind }}">
   <a class="line" href="{{ $post.url }}">
     <time>{{ $date }}</time>
-    <div class="cover"><img src="{{ $post.cover }}" alt="" width="540" height="300"></div>
+    <div class="cover">
+      <img src="{{ $post.cover }}" data-fallback="{{ $post.fallback }}" alt="" width="540" height="300"
+        referrerpolicy="no-referrer" decoding="async"{{ if eq .kind "row" }} loading="lazy"{{ end }}>
+    </div>
     <div class="rowtext">
       <h3>{{ $post.title }}</h3>
       <div class="byline"><span>{{ $post.label }}</span><b></b><time>{{ $date }}</time></div>

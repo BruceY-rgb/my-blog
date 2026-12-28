@@ -12,8 +12,11 @@
   <title>{{ if .IsHome }}技术笔记{{ else }}{{ .Title }}{{ end }} · {{ site.Title }}</title>
   {{ with partial "page-description.html" . }}<meta name="description" content="{{ . | truncate 160 }}">{{ end }}
   {{ partial "seo-alternates.html" . }}
-  {{ if eq $view "read" }}{{ partial "schema.html" . }}{{ end }}
-  {{ if or hugo.IsServer (in (slice "marks" "search" "missing") $view) }}<meta name="robots" content="noindex">{{ end }}
+  {{ if eq $view "read" }}
+    {{ partial "schema.html" . }}
+    {{ with index (partial "_funcs/get-page-images.html" .) 0 }}<meta property="og:image" content="{{ .Permalink }}">{{ end }}
+  {{ end }}
+  {{ if or hugo.IsServer (in (slice "marks" "search" "lab" "missing") $view) }}<meta name="robots" content="noindex">{{ end }}
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ "rss.xml" | relURL }}">
   <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
   <link rel="preload" as="font" href="{{ "fonts/bricolage.woff2" | relURL }}" type="font/woff2" crossorigin>
@@ -25,9 +28,10 @@
       }
     } catch {}
   </script>
-  {{- $styles := slice (resources.Get "css/td/chroma/light.css") (resources.Get "css/td/chroma/dark.css") (resources.Get "studio.css") -}}
+  {{- $styles := slice (resources.Get "css/td/chroma/light.css") (resources.Get "css/td/chroma/dark.css") (resources.Get "studio.css") (resources.Get "commands.css") -}}
   {{- $css := $styles | resources.Concat "styles/studio.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+  {{ if eq $view "lab" }}<link rel="stylesheet" href="{{ "embed/assets/lab.css" | relURL }}">{{ end }}
   {{- $js := resources.Get "studio.js" | js.Build (dict "targetPath" "scripts/studio.js" "minify" hugo.IsProduction) | fingerprint }}
   <script defer src="{{ $js.RelPermalink }}"></script>
 </head>
@@ -50,6 +54,7 @@
       <a href="{{ "rss.xml" | relURL }}">RSS ↗</a>
     </div>
   </footer>
+  {{ partialCached "studio/commands.html" . }}
   <div id="notice" role="status" aria-live="polite"></div>
 </body>
 </html>

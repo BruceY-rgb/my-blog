@@ -2,12 +2,18 @@
 {{- $root := site.GetPage "/blog" -}}
 {{- $entries := partial "shell/blog-index-pages.html" $root -}}
 {{- $catalog := slice -}}
-{{- range $entries.ByDate.Reverse -}}
+{{/* Keep simultaneous entries in source order across all list and search views. */}}
+{{- range sort (sort $entries "File.Path" "asc") "Date" "desc" -}}
   {{- $topic := .Params.topic | default "其他笔记" -}}
+  {{- $fallback := relURL (printf "art/%d.svg" (int .Params.studiocover)) -}}
+  {{- $cover := $fallback -}}
+  {{- with index (partial "_funcs/get-page-images.html" .) 0 -}}
+    {{- $cover = .RelPermalink -}}
+  {{- end -}}
   {{- $data := dict "url" .RelPermalink "title" .Title "topic" $topic
         "label" (cond (eq $topic "算法与数据结构") "算法" $topic)
         "date" (.Date.Format "2006.01.02")
-        "cover" (relURL (printf "art/%d.svg" (int .Params.studiocover)))
+        "cover" $cover "fallback" $fallback
         "empty" .Params.emptybody "featured" (.Params.featured | default 0) -}}
   {{- $catalog = $catalog | append $data -}}
 {{- end -}}

@@ -7,7 +7,7 @@ const posts = "src/content/posts";
 const legacy = "source/_posts";
 const output = ".hugo-studio/content/blog";
 const manifest = ".hugo-studio/blog-files.json";
-// Existing covers stay attached to their article even if the directory order changes.
+// Keep each article's fallback illustration stable if directory order changes.
 const covers = JSON.parse(
   fs.readFileSync(new URL("covers.json", import.meta.url), "utf8"),
 );
@@ -176,10 +176,9 @@ function metadata(file, data, content) {
     url: routeFor(file, data),
     draft: data.draft === true || published === false,
     topic: data.topic || topics[file.split("/")[0]] || "其他笔记",
-    studioCover:
-      data.studioCover ??
-      covers[file] ??
-      createHash("sha256").update(file).digest()[0] % 8,
+    studioCover: /^[0-7]$/.test(data.studioCover)
+      ? Number(data.studioCover)
+      : (covers[file] ?? createHash("sha256").update(file).digest()[0] % 8),
     ...(featured ? { featured } : {}),
     emptyBody: !content.trim() || content.trim() === "# " + data.title,
   };
@@ -197,9 +196,61 @@ function strongText(match, phrase, position, line) {
   return start || end ? `<strong>${phrase}</strong>` : match;
 }
 
+const imageName = /\.(?:avif|gif|jpe?g|png|svg|webp)$/i;
+
+function bundleImage({ file, bundle }, assets, name) {
+  if (path.isAbsolute(name) || name.split(/[\\/]/).includes("..")) return false;
+  const asset = path.join(path.dirname(file), name);
+  const source = [posts, legacy]
+    .map((root) => path.join(root, asset))
+    .find((f) => fs.statSync(f, { throwIfNoEntry: false })?.isFile());
+  if (!source) return false;
+  assets.set(path.join(bundle, name), source);
+  return true;
+}
+
+// OINK reads "images" for both the page metadata and the Studio catalog.
+// Keep remote images as links, so offline builds never depend on image hosts.
+function coverImage(post, assets) {
+  const { cover, url } = post.data;
+  if (typeof cover !== "string" || !cover.trim()) return;
+  const ref = cover.trim();
+  if (/^https:\/\//i.test(ref) && URL.canParse(ref)) {
+    const remote = new URL(ref);
+    if (!remote.username && !remote.password) return remote.href;
+    return;
+  }
+  let name;
+  try {
+    name = decodeURIComponent(ref.split(/[?#]/)[0]);
+  } catch {
+    return;
+  }
+  if (
+    !imageName.test(name) ||
+    /[:\\\x00-\x1f]/.test(name) ||
+    name.split("/").includes("..")
+  )
+    return;
+  const prefix = "/my-blog/" + url;
+  if (name.startsWith(prefix)) name = name.slice(prefix.length);
+  if (name.startsWith("/")) {
+    name = name.replace(/^\/(?:my-blog\/)?/, "");
+    if (
+      !name.startsWith("img/") ||
+      !fs.statSync(path.join("source", name), { throwIfNoEntry: false })?.isFile()
+    )
+      return;
+  } else if (!bundleImage(post, assets, name)) return;
+  return path.normalize(name).split(path.sep).map(encodeURIComponent).join("/");
+}
+
 function article(post, routes, assets) {
-  const { file, data, content, bundle } = post;
+  const { file, data, content } = post;
   const prefix = "/my-blog/" + data.url;
+  const cover = coverImage(post, assets);
+  if (cover) data.images = [cover];
+  else data.images ??= [`art/${data.studioCover}.svg`];
   // Bring each post's original files into its Hugo leaf bundle. OINK then resolves
   // the image dimensions and site-relative URLs at render time.
   const fenced = content.replace(
@@ -228,15 +279,9 @@ function article(post, routes, assets) {
         const ref = value.startsWith(prefix) ? value.slice(prefix.length) : value;
         if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(ref)) return match;
         const name = decodeURI(ref.split(/[?#]/)[0]);
-        if (!/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(name)) return match;
-        if (path.isAbsolute(name) || name.split(/[\\/]/).includes(".."))
-          throw new Error("无效图片路径 " + name);
-        const asset = path.join(path.dirname(file), name);
-        const source = [posts, legacy]
-          .map((root) => path.join(root, asset))
-          .find((f) => fs.existsSync(f));
-        if (!source) throw new Error(file + " 未找到图片 " + name);
-        assets.set(path.join(bundle, name), source);
+        if (!imageName.test(name)) return match;
+        if (!bundleImage(post, assets, name))
+          throw new Error(file + " 未找到图片 " + name);
         return "](" + ref;
       }),
   );

@@ -1,0 +1,205 @@
+#theme .glyph,
+header .command-trigger svg {
+  width: 18px;
+  height: 18px;
+}
+#scope .glyph-close {
+  width: 13px;
+  height: 13px;
+}
+#clearQ .glyph-close {
+  width: 17px;
+  height: 17px;
+}
+.chapterbar .glyph {
+  width: 15px;
+  height: 15px;
+}
+.chapterbar .actions {
+  gap: 18px;
+}
+.codebox {
+  scroll-margin-top: 65px;
+}
+.command-trigger {
+  color: var(--muted);
+}
+.command-trigger:hover,
+#key:hover kbd {
+  color: var(--ink);
+}
+#key:hover kbd {
+  background: var(--soft);
+}
+.bar-backdrop {
+  background: rgb(19 18 17 / 0.32);
+  z-index: 50;
+  padding-top: min(14vh, 115px) !important;
+}
+.bar-sheet {
+  width: min(100%, 610px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 24px 105px #18171636;
+  overflow: hidden;
+  animation: arrive 0.18s var(--ease);
+}
+.bar-input,
+.bar-item,
+.bar-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bar-input {
+  padding: 18px 21px;
+  border-bottom: 1px solid var(--line);
+}
+#kbar-search {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  outline: none;
+}
+.bar-input button {
+  font-size: 13px;
+  padding: 4px 8px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.bar-input svg {
+  width: 21px;
+  height: 21px;
+}
+.bar-label,
+.bar-hint,
+.bar-empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 14px 22px 7px;
+}
+.bar-empty {
+  padding-block: 40px;
+  text-align: center;
+}
+.bar-sheet > div:has(> #kbar-listbox) {
+  max-height: min(400px, 54dvh) !important;
+  overscroll-behavior: contain;
+}
+.bar-item {
+  margin-inline: 8px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.bar-item.current {
+  background: var(--soft);
+}
+.bar-item.current svg,
+.bar-item b {
+  color: var(--link);
+}
+.bar-item img {
+  background: var(--line);
+  width: 52px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex: none;
+}
+.bar-item span,
+.bar-item small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.bar-item small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.bar-item b {
+  margin-left: auto;
+}
+.bar-hint {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-block: 11px;
+  justify-content: flex-end;
+}
+@media (max-width: 720px) {
+  header.shell {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+  }
+  header .logo {
+    margin-right: 0;
+  }
+  header nav {
+    position: static;
+    transform: none;
+    justify-content: center;
+    gap: clamp(10px, 3.3vw, 22px);
+  }
+  header .actions {
+    gap: 0;
+  }
+  header .icon {
+    min-width: 30px;
+  }
+  header #theme {
+    width: 32px;
+    height: 32px;
+  }
+  header .command-trigger {
+    color: var(--ink);
+  }
+  .search .command-trigger svg {
+    width: 19px;
+  }
+  .bar-backdrop {
+    padding: 7dvh 10px 10px !important;
+  }
+  .bar-input {
+    padding: 14px;
+    gap: 8px;
+  }
+  #kbar-search {
+    font-size: 16px;
+  }
+  .bar-hint {
+    display: none;
+  }
+  .bar-sheet {
+    padding-bottom: 6px;
+  }
+  .bar-sheet > div:has(> #kbar-listbox) {
+    max-height: 48dvh !important;
+  }
+}
+@media (max-width: 389px) {
+  header nav {
+    gap: 8px;
+    font-size: 13px;
+  }
+  header.shell {
+    gap: 4px;
+    width: 94%;
+  }
+  header .icon {
+    min-width: 28px;
+  }
+  .chapterbar {
+    padding: 9px 12px;
+  }
+  .chapterbar .actions {
+    gap: 10px;
+  }
+}

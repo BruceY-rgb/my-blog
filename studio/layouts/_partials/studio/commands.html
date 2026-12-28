@@ -1,0 +1,4 @@
+{{- $search := partialCached "search/index-resources.html" . site.BaseURL site.Language.Lang site.Version.Name site.Role.Name -}}
+{{- $catalog := partialCached "studio/catalog.html" . -}}
+{{- $json := resources.FromString "scripts/catalog.json" ($catalog | jsonify) | fingerprint -}}
+<div id="commands" data-posts="{{ $json.RelPermalink }}" data-index="{{ with $search.index }}{{ .RelPermalink }}{{ end }}" data-body="{{ with $search.body }}{{ .RelPermalink }}{{ end }}"></div>

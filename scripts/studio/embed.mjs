@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, copyFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -9,15 +9,27 @@ const pages = {
   "use-state": "用 useState 切换页面",
   "mini-route": "一个能用的迷你路由",
   csr: "CSR 客户端渲染",
-  playground: "互动代码实验室",
 };
 
-// Keep Sandpack out of Hugo's reading pages. All four entry points share one
-// local bundle, requested only when a reader opens a demo or the playground.
+// Keep React, the editor and the Python runtime off the reading path.
 export async function prepareEmbeds() {
   await build({
     absWorkingDir: root,
-    entryPoints: ["scripts/studio/embeds/workbench.tsx"],
+    entryPoints: ["workbench", "lab", "commands"].map(
+      (name) => "scripts/studio/embeds/" + name + ".tsx",
+    ),
+    splitting: true,
+    // CodeMirror checks extension identity. Sandpack brings its own nested copies.
+    alias: Object.fromEntries(
+      [
+        "@codemirror/state",
+        "@codemirror/view",
+        "@codemirror/language",
+        "@codemirror/commands",
+        "@lezer/highlight",
+        "@lezer/common",
+      ].map((name) => [name, join(root, "node_modules", name)]),
+    ),
     outdir: join(output, "embed/assets"),
     format: "esm",
     target: "es2020",
@@ -27,10 +39,23 @@ export async function prepareEmbeds() {
     define: { "process.env.NODE_ENV": '"production"' },
   });
 
+  // Hugo now owns /playground/. Retire the previous generated entry point.
+  await rm(join(output, "playground/index.html"), { force: true });
+  const python = join(output, "embed/python");
+  await mkdir(python, { recursive: true });
+  for (const file of [
+    "pyodide.js",
+    "pyodide.asm.js",
+    "pyodide.asm.wasm",
+    "python_stdlib.zip",
+    "pyodide-lock.json",
+  ]) {
+    await copyFile(join(root, "node_modules/pyodide", file), join(python, file));
+  }
+
   for (const [id, title] of Object.entries(pages)) {
-    const standalone = id === "playground";
-    const dir = join(output, standalone ? id : `embed/${id}`);
-    const assets = standalone ? "../embed/assets" : "../assets";
+    const dir = join(output, "embed", id);
+    const assets = "../assets";
     await mkdir(dir, { recursive: true });
     await writeFile(
       join(dir, "index.html"),

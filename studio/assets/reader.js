@@ -29,6 +29,7 @@ function backLink() {
     "archives/": "归档",
     "saved/": "收藏夹",
     "about/": "关于",
+    "playground/": "实验室",
   }[part];
   if (!label && !/^(tags|categories)\//.test(part)) return;
   const link = one("[data-back]");
@@ -81,7 +82,7 @@ function tableOfContents() {
   follow();
 }
 function codeBlocks(article) {
-  for (const pre of all("pre", article)) {
+  for (const [i, pre] of all("pre", article).entries()) {
     let block = pre.closest("[data-td-code]");
     if (!block) {
       block = make("div");
@@ -104,7 +105,35 @@ function codeBlocks(article) {
         setTimeout(() => label(), 1600);
       } else notice("请手动选择代码复制");
     };
-    bar.append(make("span", "", lang.toUpperCase()), button);
+    block.id ||= "snippet-" + (i + 1);
+    const lab = make("button", "navbtn");
+    lab.append(icon("code"), "实验室");
+    lab.title = "在代码实验室编辑副本";
+    lab.onclick = () => {
+      const title = one(".posttitle").textContent.trim();
+      const heading = all("h1,h2,h3,h4,h5,h6", article)
+        .filter(
+          (h) => h.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING,
+        )
+        .at(-1);
+      const label = heading?.textContent.trim().replace(/^\d+(?:\.\d+)*[.、]?\s+/, "");
+      const entry = {
+        title: label && label !== title ? label : title + " · " + (i + 1),
+        code: pre.textContent,
+        language: lang,
+        source: location.pathname + "#" + encodeURIComponent(block.id),
+        article: title,
+      };
+      try {
+        sessionStorage.setItem("brucey.lab.import", JSON.stringify(entry));
+        location.assign(home + "playground/?from=article");
+      } catch {
+        notice("浏览器存储不可用，请先复制代码");
+      }
+    };
+    const actions = make("div", "actions");
+    actions.append(lab, button);
+    bar.append(make("span", "", lang.toUpperCase()), actions);
     block.prepend(bar);
   }
 }
@@ -113,7 +142,8 @@ function demos(article) {
     const box = make("div", "embed");
     const title = make("div", "wide");
     const link = make("a", "", "单独打开 ↗");
-    link.href = frame.dataset.src;
+    const demo = frame.dataset.src.match(/\/embed\/(use-state|mini-route|csr)\//);
+    link.href = demo ? home + "playground/?demo=" + demo[1] : frame.dataset.src;
     link.target = "_blank";
     link.rel = "noopener";
     title.append(make("strong", "", frame.title), link);

@@ -29,60 +29,88 @@ body {
 button {
   cursor: pointer;
 }
-[data-demo="playground"] {
-  width: min(94%, 88rem);
-  margin: 0 auto 2rem;
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
-header,
-nav {
-  display: flex;
-  gap: 1.25rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-header {
-  justify-content: space-between;
-  padding: 1.5rem 0;
-}
-nav {
-  gap: 0.9rem;
-  font-size: 0.875rem;
-  color: var(--muted-foreground);
-}
-header a {
-  color: inherit;
-  text-decoration: none;
-}
-nav a:hover,
-nav a[aria-current] {
-  color: var(--foreground);
-  text-decoration: underline var(--accent) 2px;
-  text-underline-offset: 0.4em;
-}
-.home {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.06em;
-}
-.home span {
-  color: var(--accent);
-}
-
 .sandpack-workbench-shell {
-  border-radius: 0.7rem;
+  --workbench-height: max(20rem, calc(100dvh - 3.25rem - 2px));
+  border-radius: 0.75rem;
 }
-[data-demo]:not([data-demo="playground"]) .sandpack-workbench-shell {
-  --workbench-height: max(20rem, calc(100dvh - 3.35rem));
-}
-.sandpack-workbench__context {
-  letter-spacing: 0.04em;
+.sandpack-workbench-shell:fullscreen {
+  --workbench-height: calc(100dvh - 3.25rem);
+  border-radius: 0;
 }
 .sandpack-workbench__toolbar {
   gap: 0.25rem;
+  height: 3.25rem;
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+  background: var(--background);
+}
+.sandpack-workbench__context {
+  font:
+    600 0.86rem/1.3 system-ui,
+    "PingFang SC",
+    sans-serif;
+  color: var(--foreground);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.sandpack-workbench__status {
+  box-shadow: none;
+  width: 0.45rem;
+  height: 0.45rem;
 }
 .sandpack-workbench__command,
 .sandpack-workbench__panel-toggle {
-  border-radius: 0.35rem;
+  border-radius: 0.4rem;
+}
+.sandpack-workbench__command[aria-pressed="true"],
+.sandpack-workbench__command:hover {
+  background: var(--muted);
+  border-color: transparent;
+}
+.sandpack-workbench__command.copy-file {
+  order: -1;
+  font-size: 0.78rem;
+  width: auto;
+  min-width: 3.75rem;
+  white-space: nowrap;
+}
+.sandpack-workbench__editor .cm-scroller {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1.65;
+}
+.sandpack-workbench__explorer {
+  background: color-mix(in srgb, var(--muted) 50%, var(--background));
+}
+.sandpack-workbench__eyebrow {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@media (max-width: 25rem) {
+  .sandpack-workbench__command.copy-file {
+    min-width: 2.4rem;
+    padding: 0 0.22rem;
+    font-size: 0.72rem;
+  }
+  .sandpack-workbench__context {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .sandpack-workbench__commands {
+    flex: none;
+  }
+  .sandpack-workbench__toolbar {
+    padding-inline: 0.45rem;
+  }
+  .sandpack-workbench__context {
+    font-size: 0.74rem;
+    white-space: normal;
+  }
+  .sandpack-workbench__status {
+    display: none;
+  }
 }
 
 /* Within an article, stack the preview instead of scrolling a desktop

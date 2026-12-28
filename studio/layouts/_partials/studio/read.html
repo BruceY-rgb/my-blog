@@ -1,5 +1,6 @@
 {{- $content := partial "content/render.html" . -}}
-{{- $toc := .TableOfContents -}}
+{{- $toc := .Fragments.ToHTML 1 2 false -}}
+{{- if lt (len (findRE "<a " $toc 3)) 3 }}{{ $toc = .TableOfContents }}{{ end -}}
 {{- $hasToc := and (not .Params.emptybody) (strings.Contains $toc "<a ") -}}
 {{- $posts := partialCached "studio/catalog.html" . -}}
 {{- $article := index (where $posts "url" .RelPermalink) 0 -}}
@@ -33,6 +34,6 @@
       </section>
     {{ end }}
   </article>
-  <aside id="aside">{{ if $hasToc }}<h2>本文目录</h2><div class="toc">{{ $toc }}</div>{{ end }}</aside>
+  <aside id="aside">{{ if $hasToc }}<h2>本文目录</h2><div class="toc">{{ $toc | safeHTML }}</div>{{ end }}</aside>
 </div>
 <dialog id="light"><button id="closeLight" aria-label="关闭">{{ partial "studio/icon.html" "close" }}</button><img alt="" id="full"></dialog>

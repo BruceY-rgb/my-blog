@@ -43,6 +43,7 @@ for (const file of readdirSync(source, { recursive: true })) {
   if (posts.has(path)) errors.add(`文章地址重复：${file} 和 ${posts.get(path).file}`);
   posts.set(path, {
     file,
+    cover: data.cover,
     content,
     title: data.title,
     draft: data.draft === true || data.published === false,
@@ -112,9 +113,30 @@ function checkCatalog(nodes) {
   }
   const catalog = JSON.parse(text(script));
   checkCollection("首页目录", catalog);
+  const commands = nodes.find((n) => attr(n, "id") === "commands");
+  const source = commands && internalPath(attr(commands, "data-posts"));
+  if (
+    !source ||
+    !files.has(source) ||
+    JSON.stringify(JSON.parse(read(resolve(output, source)))) !==
+      JSON.stringify(catalog)
+  )
+    errors.add("命令面板的文章目录与首页不一致");
   for (const row of catalog) {
-    if (!files.has(internalPath(row.cover)))
-      errors.add(`${row.title} 缺少封面：${row.cover}`);
+    const cover = posts.get(internalPath(row.url))?.cover;
+    if (
+      typeof cover === "string" &&
+      /^https:\/\//i.test(cover.trim()) &&
+      URL.canParse(cover) &&
+      !new URL(cover).username &&
+      !new URL(cover).password &&
+      row.cover !== new URL(cover).href
+    )
+      errors.add(`${row.title} 封面未读取原始 cover`);
+    for (const src of [row.cover, row.fallback]) {
+      if (!src || (!src.startsWith("https://") && !files.has(internalPath(src))))
+        errors.add(`${row.title} 缺少封面：${src}`);
+    }
   }
   const index = internalPath(attr(script, "data-index"));
   if (!files.has(index)) {
@@ -254,6 +276,19 @@ function checkPage(path, post) {
     if (dest !== null && !embeds.has(dest))
       errors.add(`${post.file} 缺少互动示例：${src}`);
   }
+}
+
+for (const file of [
+  "assets/commands.js",
+  "assets/lab.js",
+  "assets/lab.css",
+  "python/pyodide.js",
+  "python/pyodide.asm.js",
+  "python/pyodide.asm.wasm",
+  "python/python_stdlib.zip",
+  "python/pyodide-lock.json",
+]) {
+  if (!files.has("embed/" + file)) errors.add("缺少实验室或命令面板资源：" + file);
 }
 
 // Include missing expected routes and all generated pages (terms, demos, aliases).
