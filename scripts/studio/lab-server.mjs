@@ -157,6 +157,7 @@ function article(root, replace, request) {
   )
     fail(403, "只允许修改文章目录中的 Markdown 源文件。");
   writeAtomic(root, file, original, updated);
+  change.onSaved?.();
   return { revision: change.revision, key: change.key };
 }
 
@@ -175,7 +176,7 @@ async function body(request) {
   }
 }
 
-export async function startLabServer({ origin, root, replaceInArticle }) {
+export async function startLabServer({ origin, root, replaceInArticle, listLabs }) {
   const site = new URL(origin);
   if (site.origin !== origin || site.protocol !== "http:" || site.hostname !== host)
     throw new Error("只接受本机预览地址。");
@@ -221,6 +222,10 @@ export async function startLabServer({ origin, root, replaceInArticle }) {
         const payload = await body(req);
         let response;
         switch (payload?.action) {
+          case "labs":
+            if (!listLabs) fail(403, "本次预览未启用文章实验索引。");
+            response = { entries: listLabs() };
+            break;
           case "list":
             response = list(root);
             break;

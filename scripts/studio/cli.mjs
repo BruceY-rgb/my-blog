@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { prepareContent } from "./content.mjs";
 import { prepareEmbeds } from "./embed.mjs";
 import { startLabServer } from "./lab-server.mjs";
-import { articleWriter } from "./lab-article.mjs";
+import { articleWriter, listArticleLabs } from "./lab-article.mjs";
 
 process.chdir(resolve(import.meta.dirname, "../.."));
 const serve = process.argv[2] === "serve";
@@ -22,7 +22,11 @@ const routes = new Map();
 async function updatePosts() {
   const { published, images, articles } = await prepareContent();
   routes.clear();
-  for (const [url, file] of articles) routes.set(url, file);
+  for (const [url, article] of articles) routes.set(url, article);
+  writeChanged(
+    ".hugo-studio/static/embed/labs.json",
+    JSON.stringify(listArticleLabs(routes)) + "\n",
+  );
   const removed = JSON.parse(readFileSync("src/data/legacy-redirects.json", "utf8"));
   const aliases = ["posts/", "blog/", ...removed.map(({ from }) => from + "/")];
   for (let i = 1; i <= Math.ceil(published / 10); i++) aliases.push("page/" + i + "/");
@@ -83,6 +87,7 @@ const api = serve
       root: process.cwd(),
       origin: "http://" + host + ":" + port,
       replaceInArticle: articleWriter(routes),
+      listLabs: () => listArticleLabs(routes),
     })
   : null;
 const args = serve

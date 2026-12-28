@@ -3,6 +3,25 @@ import type { Entry } from "./records";
 export type RepoEntry = Entry & { revision: string };
 export type Snippet = Pick<Entry, "code" | "stdin" | "notes">;
 export type Target = { key: string; revision: string };
+export type ArticleLab = Snippet &
+  Target & {
+    url: string;
+    anchor: string;
+    title: string;
+    article: string;
+    language: string;
+    date: string;
+  };
+export async function listLabs(): Promise<ArticleLab[]> {
+  if (canWrite)
+    return (await request<{ entries: ArticleLab[] }>({ action: "labs" })).entries;
+  const response = await fetch(document.body.dataset.home + "embed/labs.json", {
+    cache: "no-cache",
+    mode: "same-origin",
+  });
+  if (!response.ok) throw new Error("无法加载文章实验");
+  return response.json();
+}
 
 // Only a local Hugo server can provide this per-session capability. Never send
 // drafts to a remote origin, even if a preview page was copied to another host.
@@ -61,10 +80,11 @@ export async function saveNote(
 export function saveArticle(
   { key, revision }: Target,
   { code, stdin, notes }: Snippet,
+  url = location.pathname,
 ) {
   return request<Target>({
     action: "article",
-    url: location.pathname,
+    url,
     key,
     revision,
     entry: { code, stdin, notes },

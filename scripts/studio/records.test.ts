@@ -60,9 +60,14 @@ test("恢复跳过重复内容，保留本地修改和原始运行结果", () =>
   expect(records().find((x) => x.id !== sample.id)?.result).toEqual(sample.result);
 });
 test("导入副本不能携带旧文件的写入目标", () => {
-  const row = { ...sample, repo: { id: crypto.randomUUID(), revision: "external" } };
+  const row = {
+    ...sample,
+    repo: { id: crypto.randomUUID(), revision: "external" },
+    origin: { url: "/my-blog/", key: "lab:other", dirty: true, revision: "test" },
+  };
   expect(restore(backup(row)).added).toBe(1);
   expect(records()[0]).not.toHaveProperty("repo");
+  expect(records()[0]).not.toHaveProperty("origin");
 });
 
 test("拒绝无效来源和格式，存储失败有明确返回值", () => {

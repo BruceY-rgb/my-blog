@@ -69,6 +69,11 @@ function note(node, body) {
   return { notes, end: start + match[0].length };
 }
 
+function headingText(node) {
+  if (node.type === "html") return "";
+  return node.children?.map(headingText).join("") ?? node.value ?? node.alt ?? "";
+}
+
 export function parseLabs(markdown, options) {
   checkText(markdown, options);
   const offset = options?.bodyOnly ? 0 : bodyOffset(markdown);
@@ -76,8 +81,15 @@ export function parseLabs(markdown, options) {
   const nodes = fromMarkdown(body).children;
   const ids = new Set();
   const records = [];
+  let heading = "";
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
+    if (options?.withHeading && node.type === "heading") {
+      heading = headingText(node)
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^\d+(?:\.\d+)*[.、]?\s+/, "");
+    }
     const block = fence(node, body);
     if (!block) continue;
     const { language, id, marked, code } = block;
@@ -115,6 +127,7 @@ export function parseLabs(markdown, options) {
       code,
       stdin,
       notes,
+      ...(options?.withHeading && marked ? { heading } : {}),
     });
   }
   return records;

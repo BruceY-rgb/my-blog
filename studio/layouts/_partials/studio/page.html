@@ -9,7 +9,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   {{ hugo.Generator }}
-  {{ if and hugo.IsServer (in (slice "lab" "read") $view) }}
+  {{ if hugo.IsServer }}
     {{ with site.Params.labapi }}<meta name="studio-lab-endpoint" content="{{ . }}">{{ end }}
   {{ end }}
   <title>{{ if .IsHome }}技术笔记{{ else }}{{ .Title }}{{ end }} · {{ site.Title }}</title>

@@ -7,7 +7,8 @@ import path from "node:path";
 import test from "node:test";
 import { startLabServer } from "./lab-server.mjs";
 import { formatLab } from "./lab-markdown.mjs";
-import { articleWriter, renderLabs } from "./lab-article.mjs";
+import { articleWriter, renderLabs, listArticleLabs } from "./lab-article.mjs";
+import { publishedRoutes } from "./content.mjs";
 
 const origin = "http://127.0.0.1:1313";
 const list = { action: "list" };
@@ -20,10 +21,14 @@ const example = {
 };
 const save = (entry, revision) => ({ action: "save", entry, revision });
 
-async function fixture(t, replaceInArticle = () => assert.fail("意外调用文章编辑器")) {
+async function fixture(
+  t,
+  replaceInArticle = () => assert.fail("意外调用文章编辑器"),
+  listLabs,
+) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), "brucey-lab-")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const service = await startLabServer({ origin, root, replaceInArticle });
+  const service = await startLabServer({ origin, root, replaceInArticle, listLabs });
   t.after(service.close);
   const url = new URL(service.url);
   assert.equal(url.hostname, "127.0.0.1");
@@ -99,6 +104,7 @@ test("requires the random route, preview origin, literal Host and JSON POST", as
     assert.equal((await send(undefined, params)).status, status);
   assert.equal((await send("{")).status, 400);
   assert.equal((await send({ action: "delete" })).status, 400);
+  assert.equal((await send({ action: "labs" })).status, 403);
   assert.equal((await send("x".repeat(1024 * 1024 + 1))).status, 413);
   assert.deepEqual((await send(list)).data, { entries: [] });
   assert.deepEqual(fs.readdirSync(root), []);
@@ -279,13 +285,17 @@ test("article edits target only a verified source, rejecting stale, escaped or l
 
 test("real article writer promotes the chosen fence and preserves unrelated edits", async (t) => {
   const route = "/my-blog/2026/01/01/测试/";
-  const routes = new Map([[route, "demo.md"]]);
-  const { posts, send } = await fixture(t, articleWriter(routes));
+  const routes = new Map([
+    [route, { file: "demo.md", article: "文章", date: "2026-01-01", experiments: [] }],
+  ]);
+  const { posts, send } = await fixture(t, articleWriter(routes), () =>
+    listArticleLabs(routes),
+  );
   fs.mkdirSync(posts, { recursive: true });
   const file = path.join(posts, "demo.md");
   const before = "---\ntitle: 文章\n---\n\n~~~python\nprint(0)\n~~~\n\n";
   const source = before + "~~~python\nprint(1)\n~~~\n";
-  const { snippets: metadata, body } = renderLabs(source);
+  const { snippets: metadata, body } = renderLabs(source, { route });
   assert.equal(body, source);
   const { key, revision } = metadata[1];
   const request = {
@@ -297,6 +307,7 @@ test("real article writer promotes the chosen fence and preserves unrelated edit
   };
   const suffix = "\n\n外部编辑器补充的正文\n";
   fs.writeFileSync(file, source + suffix);
+  assert.deepEqual((await send({ action: "labs" })).data.entries, []);
   const reply = await send(request);
   assert.equal(reply.status, 200, JSON.stringify(reply.data));
   assert.match(reply.data.key, /^lab:/);
@@ -323,4 +334,133 @@ test("real article writer promotes the chosen fence and preserves unrelated edit
   assert.equal(next.status, 200, JSON.stringify(next.data));
   assert.equal(next.data.key, reply.data.key);
   assert.notEqual(next.data.revision, reply.data.revision);
+  const [current] = (await send({ action: "labs" })).data.entries;
+  assert.equal(current.revision, next.data.revision);
+  assert.equal(current.code, "print(2)");
+  assert.equal(current.anchor, "lab-" + next.data.key.slice(4));
+});
+
+test("catalog includes only published labs and separates identical blocks across articles", async (t) => {
+  const source = [
+    "---",
+    "title: 文章",
+    "---",
+    "",
+    "# 不进入实验的正文",
+    "",
+    "~~~python",
+    "ordinary()",
+    "~~~",
+    "",
+    "## 3.4 **循环**与 `range`",
+    "",
+    "~~~python lab=loop",
+    "print(input())",
+    "~~~",
+    "",
+    "~~~text stdin",
+    "开始",
+    "~~~",
+    "",
+    "> [!NOTE]",
+    "> 第一条笔记",
+    "",
+    "~~~js lab",
+    "console.log('测试')",
+    "~~~",
+    "",
+    "## 下一节",
+    "",
+    "~~~python lab=last",
+    "pass",
+    "~~~",
+    "",
+  ].join("\r\n");
+  const article = (name, extra = {}) => {
+    const url = "2026/01/01/" + name + "/";
+    const { body, experiments } = renderLabs(source, { route: "/my-blog/" + url });
+    assert.match(body, /id="lab-loop"/);
+    assert.match(body, /id="lab--2"/);
+    return {
+      file: name + ".md",
+      data: {
+        title: "文章" + name,
+        url,
+        date: "2026-01-01T00:00:00+08:00",
+        studiolabs: experiments,
+        ...extra,
+      },
+    };
+  };
+  const routes = publishedRoutes([
+    article("甲"),
+    article("乙"),
+    article("草稿", { draft: true }),
+    article("计划发布", { publishDate: "2999-01-01" }),
+    article("过期", { expiryDate: "2026-01-02" }),
+  ]);
+  const { posts, send } = await fixture(t, articleWriter(routes), () =>
+    listArticleLabs(routes),
+  );
+  fs.mkdirSync(posts, { recursive: true });
+  for (const value of routes.values())
+    fs.writeFileSync(path.join(posts, value.file), source);
+  assert.equal((await send(save(example))).status, 200);
+  const rows = async () => (await send({ action: "labs" })).data.entries;
+  const initial = await rows();
+  assert.equal(initial.length, 6);
+  assert.deepEqual(initial, listArticleLabs(routes));
+  assert(!JSON.stringify(initial).includes("ordinary()"));
+  const a = initial.filter((x) => x.article === "文章甲");
+  const b = initial.filter((x) => x.article === "文章乙");
+  assert.equal(a.length, 3);
+  assert.equal(b.length, 3);
+  assert.deepEqual(
+    a.map((x) => x.title),
+    ["循环与 range · loop", "循环与 range · 实验 2", "下一节"],
+  );
+  assert.deepEqual(
+    a.map((x) => x.key),
+    ["lab:loop", "block:2", "lab:last"],
+  );
+  assert.equal(a[0].url, encodeURI("/my-blog/2026/01/01/甲/"));
+  assert.equal(a[0].stdin, "开始");
+  assert.equal(a[0].notes, "第一条笔记");
+  assert.equal(a[0].date, "2026-01-01");
+  assert.notEqual(a[0].revision, b[0].revision);
+  const payload = {
+    action: "article",
+    url: b[0].url,
+    key: a[0].key,
+    revision: a[0].revision,
+    entry: example,
+  };
+  assert.equal((await send(payload)).status, 409);
+  assert.deepEqual(await rows(), initial);
+  const reply = await send({
+    ...payload,
+    url: a[1].url,
+    key: a[1].key,
+    revision: a[1].revision,
+  });
+  assert.equal(reply.status, 200, JSON.stringify(reply.data));
+  const after = await rows();
+  assert.deepEqual(
+    after.filter((x) => x.article === "文章乙"),
+    b,
+  );
+  const saved = after.find((x) => x.key === reply.data.key);
+  assert.equal(saved.revision, reply.data.revision);
+  assert.equal(saved.language, "js");
+  assert.equal(saved.notes, example.notes);
+  assert.equal(saved.anchor, "lab-" + reply.data.key.slice(4));
+  assert.deepEqual(
+    (await send(list)).data.entries.map((x) => x.title),
+    [example.title],
+  );
+  const fresh = fs.readFileSync(path.join(posts, "甲.md"), "utf8");
+  assert.deepEqual(
+    renderLabs(fresh, { route: decodeURIComponent(saved.url) }).experiments,
+    routes.get(decodeURIComponent(saved.url)).experiments,
+  );
 });

@@ -26,51 +26,40 @@ import { octave } from "@codemirror/legacy-modes/mode/octave";
 import { sml } from "@codemirror/legacy-modes/mode/mllike";
 import { pascal } from "@codemirror/legacy-modes/mode/pascal";
 
-export const languages: Record<string, [string, string, () => Extension]> = {
-  python: ["Python", "py", python],
-  javascript: ["JavaScript", "js", javascript],
-  c: ["C", "c", () => StreamLanguage.define(c)],
-  cpp: ["C++", "cpp", cpp],
-  java: ["Java", "java", () => StreamLanguage.define(java)],
-  go: ["Go", "go", go],
-  typescript: ["TypeScript", "ts", () => javascript({ typescript: true })],
-  jsx: ["JSX", "jsx", () => javascript({ jsx: true })],
-  tsx: ["TSX", "tsx", () => javascript({ jsx: true, typescript: true })],
-  html: ["HTML", "html", html],
-  css: ["CSS", "css", css],
-  json: ["JSON", "json", json],
-  sql: ["SQL", "sql", () => StreamLanguage.define(standardSQL)],
-  bash: ["Shell", "sh", () => StreamLanguage.define(shell)],
-  markdown: ["Markdown", "md", markdown],
-  yaml: ["YAML", "yml", () => StreamLanguage.define(yaml)],
-  asm: ["Assembly", "asm", () => StreamLanguage.define(gas)],
-  matlab: ["MATLAB", "m", () => StreamLanguage.define(octave)],
-  sml: ["Standard ML", "sml", () => StreamLanguage.define(sml)],
-  pascal: ["Pascal", "pas", () => StreamLanguage.define(pascal)],
-  tiger: ["Tiger", "tig", () => []],
-  plaintext: ["纯文本", "txt", () => []],
+import { languageInfo } from "./language-info";
+export { normalize } from "./language-info";
+
+const grammars: Record<string, () => Extension> = {
+  python: python,
+  javascript: javascript,
+  c: () => StreamLanguage.define(c),
+  cpp: cpp,
+  java: () => StreamLanguage.define(java),
+  go: go,
+  typescript: () => javascript({ typescript: true }),
+  jsx: () => javascript({ jsx: true }),
+  tsx: () => javascript({ jsx: true, typescript: true }),
+  html: html,
+  css: css,
+  json: json,
+  sql: () => StreamLanguage.define(standardSQL),
+  bash: () => StreamLanguage.define(shell),
+  markdown: markdown,
+  yaml: () => StreamLanguage.define(yaml),
+  asm: () => StreamLanguage.define(gas),
+  matlab: () => StreamLanguage.define(octave),
+  sml: () => StreamLanguage.define(sml),
+  pascal: () => StreamLanguage.define(pascal),
+  tiger: () => [],
+  plaintext: () => [],
 };
-export function normalize(value: string) {
-  const aliases: Record<string, string> = {
-    js: "javascript",
-    ts: "typescript",
-    "c++": "cpp",
-    py: "python",
-    sh: "bash",
-    shell: "bash",
-    text: "plaintext",
-    md: "markdown",
-    ml: "sml",
-    tig: "tiger",
-    tifer: "tiger",
-  };
-  const lang = value.toLowerCase();
-  return Object.hasOwn(aliases, lang)
-    ? aliases[lang]
-    : /^[a-z0-9_+#.-]{1,40}$/.test(lang)
-      ? lang
-      : "plaintext";
-}
+export const languages: Record<string, [string, string, () => Extension]> =
+  Object.fromEntries(
+    Object.entries(grammars).map(([key, load]) => [
+      key,
+      [...languageInfo[key], load] as [string, string, () => Extension],
+    ]),
+  );
 
 const colors = syntaxHighlighting(
   HighlightStyle.define([

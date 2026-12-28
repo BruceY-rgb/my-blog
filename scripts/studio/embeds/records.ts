@@ -12,6 +12,15 @@ export type Entry = {
   updated: number;
   result?: Output;
 };
+// Bindings only belong to a local draft. They must not cross backup,
+// duplicate or Markdown export boundaries.
+export type Draft = Entry & {
+  repo?: { id: string; revision: string; dirty: boolean };
+  origin?: { url: string; key: string; revision: string; dirty: boolean };
+};
+export function detached({ repo, origin, ...entry }: Draft): Entry {
+  return entry;
+}
 const prefix = "brucey.lab.entry.";
 function valid(row: Entry) {
   return (
@@ -59,15 +68,15 @@ export function restore(file: string) {
   for (const entry of backup.entries as Entry[]) {
     if (seen.has(content(entry))) continue;
     // A backup must never be able to select an existing repository file.
-    const { repo: _repo, ...draft } = entry as Entry & { repo?: unknown };
+    const draft = detached(entry);
     if (!save({ ...draft, id: crypto.randomUUID() })) return { added, full: true };
     seen.add(content(entry));
     added++;
   }
   return { added, full: false };
 }
-export function records(): Entry[] {
-  const entries: Entry[] = [];
+export function records(): Draft[] {
+  const entries: Draft[] = [];
   try {
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith(prefix)) continue;

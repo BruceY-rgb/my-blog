@@ -4,50 +4,92 @@ import { fenced } from "./lab-format.mjs";
 import path from "node:path";
 import { parseLabs, formatLab } from "./lab-markdown.mjs";
 
-function target(source, block, index) {
+function target(source, block, index, route) {
   const key = block.id ? "lab:" + block.id : "block:" + index;
+  // Two articles may intentionally contain the same lab id and code.
+  // A write revision must still identify just one article.
   const revision = createHash("sha256")
-    .update(key + "\0" + source.slice(block.start, block.end))
+    .update(route + "\0" + key + "\0" + source.slice(block.start, block.end))
     .digest("hex");
   return { key, revision };
 }
 const lf = (s) => s.replaceAll("\r\n", "\n");
 
+function describe(source, blocks, route) {
+  const headings = new Map();
+  for (const { heading } of blocks) {
+    if (heading) headings.set(heading, (headings.get(heading) ?? 0) + 1);
+  }
+  let number = 0;
+  return blocks.map((block, index) => {
+    const { code, stdin, notes, language, heading, id } = block;
+    const meta = {
+      ...target(source, block, index, route),
+      code: lf(code),
+      stdin: lf(stdin),
+      notes,
+      language,
+    };
+    if (block.marked) {
+      number++;
+      const label = id || "实验 " + number;
+      meta.title = !heading
+        ? label
+        : headings.get(heading) > 1
+          ? heading + " · " + label
+          : heading;
+      // Authored ids must start with a letter. Anonymous anchors cannot clash.
+      meta.anchor = "lab-" + (id || "-" + number);
+    }
+    return meta;
+  });
+}
+
 // Leave ordinary fences byte-for-byte intact. CommonMark and Goldmark can
 // disagree on nested old examples, so keep source bindings outside the prose.
-export function renderLabs(source, bodyOnly = false) {
-  const blocks = parseLabs(source, { allowShortcodes: true, bodyOnly });
+export function renderLabs(source, { bodyOnly = false, route = "" } = {}) {
+  const blocks = parseLabs(source, {
+    allowShortcodes: true,
+    bodyOnly,
+    withHeading: true,
+  });
+  const metadata = describe(source, blocks, route);
   const snippets = [],
     experiments = [];
   let result = "",
     at = 0;
   for (const [index, block] of blocks.entries()) {
-    const { id, language, marked, start, end, notes } = block;
-    const code = lf(block.code);
-    const meta = {
-      ...target(source, block, index),
-      code,
-      stdin: lf(block.stdin),
-      notes,
-      language,
-    };
+    const { language, marked, start, end } = block;
+    const meta = metadata[index];
     if (!marked) {
       snippets.push(meta);
       continue;
     }
-    const anchor = id ? ' id="lab-' + id + '"' : "";
     result +=
       source.slice(at, start) +
-      '\n<div class="lab-anchor"' +
-      anchor +
-      ' data-studio-lab="' +
+      '\n<div class="lab-anchor" id="' +
+      meta.anchor +
+      '" data-studio-lab="' +
       experiments.length +
       '"></div>\n\n' +
-      fenced(language, code);
+      fenced(language, meta.code);
     experiments.push(meta);
     at = end;
   }
   return { body: result + source.slice(at), snippets, experiments };
+}
+
+// Routes are decoded and NFC-normalized for matching. Export only browser
+// URLs, never the local filenames used by the article writer.
+export function listArticleLabs(routes) {
+  const entries = [];
+  for (const [route, { article, date, experiments }] of routes) {
+    const url = route.split("/").map(encodeURIComponent).join("/");
+    for (const lab of experiments) entries.push({ ...lab, url, article, date });
+  }
+  return entries.sort(
+    (a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url),
+  );
 }
 
 function readSource(root, relative) {
@@ -65,9 +107,10 @@ function readSource(root, relative) {
 // Never accept a path, offsets or a language from the client.
 export function articleWriter(routes) {
   return ({ root, url, key, revision, entry }) => {
-    const relative = routes.get(decodeURIComponent(url).normalize());
-    if (!relative) fail(404, "找不到对应的文章。");
-    const { file, original } = readSource(root, relative);
+    const route = decodeURIComponent(url).normalize();
+    const article = routes.get(route);
+    if (!article) fail(404, "找不到对应的文章。");
+    const { file, original } = readSource(root, article.file);
     let blocks;
     try {
       blocks = parseLabs(original, { allowShortcodes: true });
@@ -78,8 +121,8 @@ export function articleWriter(routes) {
       (b, i) => (b.id ? "lab:" + b.id : "block:" + i) === key,
     );
     const block = blocks[index];
-    if (!block || target(original, block, index).revision !== revision)
-      fail(409, "这段代码已在别处修改。请先另存笔记，再刷新文章。");
+    if (!block || target(original, block, index, route).revision !== revision)
+      fail(409, "这段代码已在别处修改。请先另存副本，再刷新文章。");
 
     const id = block.id || "snippet-" + randomUUID().slice(0, 8);
     const newline = original.slice(block.start, block.end).includes("\r\n")
@@ -98,7 +141,7 @@ export function articleWriter(routes) {
       original.slice(0, block.start) + replacement + original.slice(block.end);
     // Re-parse to ensure an ordinary fence promoted to lab cannot consume
     // an adjacent stdin example or an independent block quote.
-    const next = parseLabs(updated, { allowShortcodes: true });
+    const next = parseLabs(updated, { allowShortcodes: true, withHeading: true });
     const saved = next[index];
     if (
       next.length !== blocks.length ||
@@ -108,6 +151,18 @@ export function articleWriter(routes) {
       ["code", "stdin", "notes"].some((field) => lf(saved[field]) !== entry[field])
     )
       fail(409, "相邻内容可能被并入实验，请在 Markdown 中另加一个空行。");
-    return { file, original, updated, ...target(updated, saved, index) };
+    return {
+      file,
+      original,
+      updated,
+      ...target(updated, saved, index, route),
+      // Refresh the in-memory listing only after the atomic write succeeds.
+      // The normal watcher regenerates the static catalog on disk.
+      onSaved() {
+        article.experiments = describe(updated, next, route).filter(
+          (item) => item.anchor,
+        );
+      },
+    };
   };
 }

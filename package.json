@@ -7,7 +7,7 @@
   "scripts": {
     "studio": "node scripts/studio/cli.mjs serve",
     "studio:build": "node scripts/studio/cli.mjs build",
-    "studio:check": "tsc -p scripts/studio/tsconfig.json && bun test scripts/studio/records.test.ts && node --test scripts/studio/*.test.mjs && node scripts/studio/cli.mjs build && node scripts/studio/check.mjs",
+    "studio:check": "tsc -p scripts/studio/tsconfig.json && bun test scripts/studio/*.test.ts && node --test scripts/studio/*.test.mjs && node scripts/studio/cli.mjs build && node scripts/studio/check.mjs",
     "dev": "bun run migrate:content && ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "migrate:content": "bun scripts/migrate-hexo-content.mjs",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",

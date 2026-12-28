@@ -248,10 +248,15 @@ function coverImage(post, assets) {
 
 // During preview, only reparse changed articles on save.
 const labs = new Map();
-function renderedExamples(file, content) {
-  if (labs.get(file)?.content !== content) {
+function renderedExamples(file, content, route) {
+  const cached = labs.get(file);
+  if (cached?.content !== content || cached.route !== route) {
     try {
-      labs.set(file, { content, rendered: renderLabs(content, true) });
+      labs.set(file, {
+        content,
+        route,
+        rendered: renderLabs(content, { bodyOnly: true, route }),
+      });
     } catch (error) {
       throw new Error(file + " · " + error.message, { cause: error });
     }
@@ -267,7 +272,11 @@ function article(post, routes, assets) {
   else data.images ??= [`art/${data.studioCover}.svg`];
   // Bring each post's original files into its Hugo leaf bundle. OINK then resolves
   // the image dimensions and site-relative URLs at render time.
-  const examples = renderedExamples(file, content);
+  const examples = renderedExamples(
+    file,
+    content,
+    decodeURIComponent(prefix).normalize(),
+  );
   data.studiosnippets = examples.snippets;
   data.studiolabs = examples.experiments;
   const fenced = examples.body.replace(
@@ -307,6 +316,28 @@ function article(post, routes, assets) {
     body.replace(/(<iframe\b[^>]*?allow="fullscreen")\s+allowfullscreen\b/g, "$1"),
     data,
   );
+}
+
+export function publishedRoutes(articles) {
+  const routes = new Map();
+  const now = Date.now();
+  for (const { file, data } of articles) {
+    if (
+      data.draft ||
+      Date.parse(data.publishDate ?? data.publishdate ?? data.date) > now ||
+      Date.parse(data.expiryDate ?? data.expirydate) <= now
+    )
+      continue;
+    const route = decodeURIComponent("/my-blog/" + data.url).normalize();
+    if (routes.has(route)) throw new Error("多篇文章使用同一规范化路径：" + route);
+    routes.set(route, {
+      file,
+      article: String(data.title),
+      date: data.date.slice(0, 10),
+      experiments: data.studiolabs,
+    });
+  }
+  return routes;
 }
 
 export async function prepareContent() {
@@ -360,11 +391,10 @@ export async function prepareContent() {
     fs.rmSync(path.join(output, key), { force: true });
   }
   fs.writeFileSync(manifest, JSON.stringify([...written]) + "\n");
+  const published = publishedRoutes(articles);
   return {
-    published: articles.filter((p) => !p.data.draft).length,
+    published: published.size,
     images: assets.size,
-    articles: articles
-      .filter((p) => !p.data.draft)
-      .map((p) => [decodeURIComponent("/my-blog/" + p.data.url).normalize(), p.file]),
+    articles: published,
   };
 }

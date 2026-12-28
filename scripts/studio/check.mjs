@@ -56,11 +56,53 @@ for (const file of readdirSync(source, { recursive: true })) {
     cover: data.cover,
     content,
     title: data.title,
-    draft: data.draft === true || data.published === false,
+    draft:
+      data.draft === true ||
+      data.published === false ||
+      Date.parse(data.publishDate ?? data.publishdate ?? data.date) > Date.now() ||
+      Date.parse(data.expiryDate ?? data.expirydate) <= Date.now(),
   });
 }
 const published = [...posts.keys()].filter((path) => !posts.get(path).draft);
 if (!published.length) throw new Error("没有找到公开文章。");
+
+// Match the public experiment catalog against the source and the per-page
+// rendering. Reject extra fields such as notebook ids and filesystem paths.
+const catalogFile = "embed/labs.json";
+const catalogLabs = files.has(catalogFile)
+  ? JSON.parse(read(resolve(output, catalogFile)))
+  : [];
+const labsByAnchor = new Map();
+const labFields = [
+  "url",
+  "key",
+  "revision",
+  "language",
+  "code",
+  "stdin",
+  "notes",
+  "title",
+  "article",
+  "date",
+  "anchor",
+];
+for (const entry of catalogLabs) {
+  if (
+    Object.keys(entry).length !== labFields.length ||
+    labFields.some((k) => typeof entry[k] !== "string") ||
+    !entry.url?.startsWith(home.pathname) ||
+    !entry.title ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)
+  ) {
+    errors.add("实验索引包含无效字段或非站内地址");
+    continue;
+  }
+  const path = internalPath(entry.url);
+  const id = path + "#" + entry.anchor;
+  if (labsByAnchor.has(id) || !posts.has(path) || posts.get(path).draft)
+    errors.add("实验索引中存在重复或未发布的实验 " + id);
+  labsByAnchor.set(id, entry);
+}
 
 function internalPath(target, from = "") {
   const url = new URL(target, new URL(from, home));
@@ -264,6 +306,18 @@ function checkPage(path, post) {
       const siblings = marker?.parentNode.childNodes.filter((n) => n.tagName) ?? [];
       const next = siblings[siblings.indexOf(marker) + 1];
       const pre = next && [...elements(next)].find((n) => n.tagName === "pre");
+      const id = path + "#" + (marker && attr(marker, "id"));
+      const row = labsByAnchor.get(id);
+      if (
+        !row ||
+        row.article !== post.title ||
+        row.language !== lab.language ||
+        (lab.id && row.key !== "lab:" + lab.id) ||
+        !entries[i] ||
+        Object.keys(entries[i]).some((k) => row[k] !== entries[i][k])
+      )
+        errors.add("实验索引与文章不符 " + id);
+      labsByAnchor.delete(id);
       if (
         !pre ||
         text(pre).trim() !== lab.code.replaceAll("\r\n", "\n").trim() ||
@@ -319,6 +373,7 @@ function checkPage(path, post) {
 }
 
 for (const file of [
+  "labs.json",
   "assets/commands.js",
   "assets/lab.js",
   "assets/inline.js",
@@ -349,6 +404,7 @@ for (const file of files) {
   if (file.endsWith("/index.html")) pages.add(file.slice(0, -"index.html".length));
 }
 for (const path of pages) checkPage(path, posts.get(path));
+for (const id of labsByAnchor.keys()) errors.add("实验索引多出条目 " + id);
 for (const [file, dest, id] of fragments) {
   if (id && anchors.has(dest) && !anchors.get(dest).has(id)) {
     warnings.add(`${file} → ${dest === file ? "" : dest}#${id}`);
@@ -357,7 +413,7 @@ for (const [file, dest, id] of fragments) {
 
 console.log(
   `公开文章 ${published.length}，草稿 ${posts.size - published.length}，RSS ${feedCount}，` +
-    `搜索索引 ${searchCount}，本地图片引用 ${images}，互动示例 ${frames}，旧文跳转 ${redirects.length}。`,
+    `搜索索引 ${searchCount}，文章实验 ${catalogLabs.length}，本地图片引用 ${images}，互动示例 ${frames}，旧文跳转 ${redirects.length}。`,
 );
 if (warnings.size)
   console.warn(`待核对的锚点（${warnings.size}）\n` + [...warnings].join("\n"));

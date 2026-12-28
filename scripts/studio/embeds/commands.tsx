@@ -21,7 +21,7 @@ import {
   type Action,
 } from "kbar";
 import { createIndex, loadSearch, match } from "../../../studio/assets/search.js";
-import { records } from "./records";
+import { loadLibrary, searchLibrary } from "./library";
 
 const mount = document.getElementById("commands")!;
 const home = document.body.dataset.home!;
@@ -89,6 +89,7 @@ const actions: Action[] = [
   },
 ];
 const action = (item: Action) => ActionImpl.create(item, { store: {} });
+const sources = { article: "文章实验", repo: "独立笔记", local: "本机记录" };
 let index: ReturnType<typeof createIndex> | undefined;
 async function getIndex() {
   if (!index) {
@@ -117,8 +118,13 @@ function Results() {
     commands: state.actions,
   }));
   const [search, setSearch] = useState<Awaited<ReturnType<typeof getIndex>>>();
-  const local = useMemo(records, []);
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof loadLibrary>>>();
   useEffect(() => {
+    // KBarPortal mounts these results on each open. Do not cache editable
+    // records alongside the static full-text article index.
+    loadLibrary()
+      .then(setLibrary)
+      .catch(() => setLibrary({ items: [], warning: "代码和笔记暂时无法加载" }));
     getIndex()
       .then(setSearch)
       .catch(() => setSearch({ data: [], warning: "文章暂时无法加载" }));
@@ -131,22 +137,31 @@ function Results() {
     );
     const items: (ActionImpl | string)[] = [];
     if (found.length) items.push("快捷操作", ...found);
-    const notes = local
-      .filter((n) => contains([n.title, n.notes, n.language, n.code].join(" ")))
-      .slice(0, q ? 12 : 3);
-    if (notes.length)
+    const notes = library ? searchLibrary(library.items, text) : [];
+    const limit = q ? 12 : 3;
+    if (notes.length) {
       items.push(
-        "本机代码记录",
-        ...notes.map((n) =>
+        "代码与笔记",
+        ...notes.slice(0, limit).map((n) =>
           action({
-            id: n.id,
+            id: "library:" + n.id,
             name: n.title || "未命名片段",
-            subtitle: n.language,
+            subtitle: [n.label, sources[n.kind], n.article].filter(Boolean).join(" · "),
             icon: <Icon name="code" />,
-            perform: go(home + "playground/?note=" + encodeURIComponent(n.id)),
+            perform: go(n.href),
           }),
         ),
       );
+      if (q && notes.length > limit)
+        items.push(
+          action({
+            id: "library-all",
+            name: "查看全部 " + notes.length + " 条代码与笔记",
+            icon: <Icon name="search" />,
+            perform: go(home + "playground/?q=" + encodeURIComponent(text)),
+          }),
+        );
+    }
     if (search && q) {
       const hits = match(search.data, text);
       if (hits.length)
@@ -180,7 +195,7 @@ function Results() {
         );
     }
     return items;
-  }, [text, commands, local, search]);
+  }, [text, commands, library, search]);
 
   // An immediate Enter after an arrow key can precede the virtual list's
   // repaint. Use kbar's current action instead of the previous DOM selection.
@@ -237,10 +252,19 @@ function Results() {
         />
       ) : (
         <p className="bar-empty" role="status">
-          {search ? "没有找到相关内容" : "正在搜索…"}
+          {search && library ? "没有找到相关内容" : "正在搜索…"}
         </p>
       )}
-      {search?.warning && <p className="bar-label">{search.warning}</p>}
+      {library?.warning && (
+        <p className="bar-label" role="status">
+          {library.warning}
+        </p>
+      )}
+      {search?.warning && (
+        <p className="bar-label" role="status">
+          {search.warning}
+        </p>
+      )}
     </>
   );
 }
@@ -282,8 +306,8 @@ function Palette() {
             <Icon name="search" />
             <KBarSearch
               id="kbar-search"
-              aria-label="搜索文章、代码记录或命令"
-              defaultPlaceholder="搜索文章、代码记录或命令"
+              aria-label="搜索文章、代码、笔记或命令"
+              defaultPlaceholder="搜索文章、代码、笔记或命令"
               onKeyDown={(e) => {
                 if (e.key === "Tab") e.preventDefault();
                 if (e.nativeEvent.isComposing) e.stopPropagation();
