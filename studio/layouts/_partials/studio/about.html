@@ -1,7 +1,6 @@
 <article class="solo">
   <h1 class="big">About<span>.</span></h1>
-  <div class="lede">你好，我是 BruceYang，<br>一个喜欢技术和足球的开发者。</div>
-  <p>我在杭州，学习和实践 Web 全栈开发、机器学习与机器人技术。这里收集了项目里的实验、课堂笔记和论文阅读记录。</p>
-  <p>想从一段代码开始，可以看看<a href="{{ "2026/09/12/full-stack/frontendRoute/" | relURL }}">前端路由</a>。想了解我在读什么，可以翻翻<a href="{{ "archives/" | relURL }}?topic=科研笔记">科研笔记</a>。</p>
+  <div class="lede">{{ .Params.intro }}</div>
+  {{ .Content }}
   <div class="endlinks"><a href="{{ site.Params.github }}">GitHub ↗</a><a href="{{ "playground/" | relURL }}">代码实验室 →</a></div>
 </article>

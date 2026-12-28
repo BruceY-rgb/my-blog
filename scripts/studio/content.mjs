@@ -277,7 +277,6 @@ function article(post, routes, assets) {
     content,
     decodeURIComponent(prefix).normalize(),
   );
-  data.studiosnippets = examples.snippets;
   data.studiolabs = examples.experiments;
   const fenced = examples.body.replace(
     /^<pre class="legacy-pyrun"><code>\r?\n([\s\S]*?)^<\/code><\/pre>/gm,

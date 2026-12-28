@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { current, directory, fail } from "./lab-files.mjs";
 import { fenced } from "./lab-format.mjs";
 import path from "node:path";
-import { parseLabs, formatLab } from "./lab-markdown.mjs";
+import { parseLabs, formatLab, labContents } from "./lab-markdown.mjs";
 
 function target(source, block, index, route) {
   const key = block.id ? "lab:" + block.id : "block:" + index;
@@ -13,7 +14,6 @@ function target(source, block, index, route) {
     .digest("hex");
   return { key, revision };
 }
-const lf = (s) => s.replaceAll("\r\n", "\n");
 
 function describe(source, blocks, route) {
   const headings = new Map();
@@ -21,27 +21,25 @@ function describe(source, blocks, route) {
     if (heading) headings.set(heading, (headings.get(heading) ?? 0) + 1);
   }
   let number = 0;
+  // Retain the original fence indices for existing anonymous lab keys.
   return blocks.map((block, index) => {
-    const { code, stdin, notes, language, heading, id } = block;
-    const meta = {
+    if (!block.marked) return;
+    const { language, heading, id } = block;
+    number++;
+    const label = id || "实验 " + number;
+    const title = !heading
+      ? label
+      : headings.get(heading) > 1
+        ? heading + " · " + label
+        : heading;
+    return {
       ...target(source, block, index, route),
-      code: lf(code),
-      stdin: lf(stdin),
-      notes,
+      ...labContents(block),
       language,
-    };
-    if (block.marked) {
-      number++;
-      const label = id || "实验 " + number;
-      meta.title = !heading
-        ? label
-        : headings.get(heading) > 1
-          ? heading + " · " + label
-          : heading;
+      title,
       // Authored ids must start with a letter. Anonymous anchors cannot clash.
-      meta.anchor = "lab-" + (id || "-" + number);
-    }
-    return meta;
+      anchor: "lab-" + (id || "-" + number),
+    };
   });
 }
 
@@ -54,17 +52,13 @@ export function renderLabs(source, { bodyOnly = false, route = "" } = {}) {
     withHeading: true,
   });
   const metadata = describe(source, blocks, route);
-  const snippets = [],
-    experiments = [];
+  const experiments = [];
   let result = "",
     at = 0;
   for (const [index, block] of blocks.entries()) {
-    const { language, marked, start, end } = block;
     const meta = metadata[index];
-    if (!marked) {
-      snippets.push(meta);
-      continue;
-    }
+    if (!meta) continue;
+    const { language, start, end } = block;
     result +=
       source.slice(at, start) +
       '\n<div class="lab-anchor" id="' +
@@ -76,7 +70,7 @@ export function renderLabs(source, { bodyOnly = false, route = "" } = {}) {
     experiments.push(meta);
     at = end;
   }
-  return { body: result + source.slice(at), snippets, experiments };
+  return { body: result + source.slice(at), experiments };
 }
 
 // Routes are decoded and NFC-normalized for matching. Export only browser
@@ -121,8 +115,10 @@ export function articleWriter(routes) {
       (b, i) => (b.id ? "lab:" + b.id : "block:" + i) === key,
     );
     const block = blocks[index];
-    if (!block || target(original, block, index, route).revision !== revision)
+    if (!block?.marked || target(original, block, index, route).revision !== revision)
       fail(409, "这段代码已在别处修改。请先另存副本，再刷新文章。");
+    if (block.files && entry.files === undefined)
+      fail(409, "当前编辑器未提供项目文件，请刷新页面后重试。");
 
     const id = block.id || "snippet-" + randomUUID().slice(0, 8);
     const newline = original.slice(block.start, block.end).includes("\r\n")
@@ -139,16 +135,20 @@ export function articleWriter(routes) {
     }
     const updated =
       original.slice(0, block.start) + replacement + original.slice(block.end);
-    // Re-parse to ensure an ordinary fence promoted to lab cannot consume
-    // an adjacent stdin example or an independent block quote.
-    const next = parseLabs(updated, { allowShortcodes: true, withHeading: true });
+    // Editing a lab must not absorb adjacent input or an independent quote.
+    let next;
+    try {
+      next = parseLabs(updated, { allowShortcodes: true, withHeading: true });
+    } catch {
+      fail(409, "修改会改变相邻代码块，请检查 Markdown 分隔。");
+    }
     const saved = next[index];
     if (
       next.length !== blocks.length ||
       saved?.id !== id ||
       saved.start !== block.start ||
       saved.end !== block.start + replacement.length ||
-      ["code", "stdin", "notes"].some((field) => lf(saved[field]) !== entry[field])
+      !isDeepStrictEqual(labContents(saved), entry)
     )
       fail(409, "相邻内容可能被并入实验，请在 Markdown 中另加一个空行。");
     return {
@@ -159,9 +159,7 @@ export function articleWriter(routes) {
       // Refresh the in-memory listing only after the atomic write succeeds.
       // The normal watcher regenerates the static catalog on disk.
       onSaved() {
-        article.experiments = describe(updated, next, route).filter(
-          (item) => item.anchor,
-        );
+        article.experiments = describe(updated, next, route).filter(Boolean);
       },
     };
   };

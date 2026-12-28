@@ -81,23 +81,25 @@ function tableOfContents() {
   window.addEventListener("resize", schedule);
   follow();
 }
+let styles;
+function editorStyles() {
+  return (styles ??= new Promise((resolve, reject) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = home + "embed/assets/lab.css";
+    link.onload = resolve;
+    link.onerror = () => {
+      link.remove();
+      styles = undefined;
+      reject(new Error("加载编辑器样式失败"));
+    };
+    document.head.append(link);
+  }));
+}
+
 function codeBlocks(article) {
   const examples = JSON.parse(one("#article-labs")?.textContent || "[]");
-  const sources = JSON.parse(one("#article-sources")?.textContent || "[]");
-  const pres = all("pre", article);
-  // Never guess which copy to overwrite for duplicated or nested snippets.
-  const unique = new Map();
-  const displayed = new Set();
-  for (const item of sources) {
-    const key = item.code.trim();
-    unique.set(key, unique.has(key) ? null : item);
-  }
-  for (const pre of pres) {
-    const key = pre.textContent.trim();
-    if (displayed.has(key)) unique.delete(key);
-    displayed.add(key);
-  }
-  for (const [i, pre] of pres.entries()) {
+  for (const [i, pre] of all("pre", article).entries()) {
     let block = pre.closest("[data-td-code]");
     if (!block) {
       block = make("div");
@@ -109,46 +111,83 @@ function codeBlocks(article) {
     block.id ||= "snippet-" + (i + 1);
     const marker = block.previousElementSibling;
     const code = pre.textContent.replace(/\n$/, "");
-    const index = marker?.dataset.studioLab;
-    const meta = index === undefined ? unique.get(code.trim()) : examples[index];
+    // Only the Markdown lab marker opts in. A language tag is for highlighting.
+    const meta = examples[marker?.dataset.studioLab];
     const data =
-      meta && meta.code.trim() === code.trim() ? meta : { code, stdin: "", notes: "" };
+      meta && marker.id === meta.anchor && meta.code.trim() === code.trim()
+        ? meta
+        : null;
     const lang =
-      data.language ||
+      data?.language ||
       block.dataset.tdLanguage ||
       one("code", pre)?.dataset.lang ||
       "plaintext";
-    const runnable = /^(python|py|js|javascript)$/i.test(lang);
     const bar = make("div", "chapterbar");
     const label = make("span", "", lang.toUpperCase());
-    const edit = make("button", "navbtn");
-    const run = make("button", "navbtn run-snippet");
-    run.title = "运行或停止 · ⌘Enter / Ctrl+Enter";
     const clipboard = make("button", "navbtn");
-    const caption = make("div", "snippet-info");
     const actions = make("div", "actions");
-    actions.append(edit);
-    if (runnable) actions.append(run);
     actions.append(clipboard);
     bar.append(label, actions);
     block.prepend(bar);
+
+    let current = code;
+    const copyLabel = (done = false) =>
+      clipboard.replaceChildren(
+        icon(done ? "check" : "copy"),
+        done ? "已复制" : "复制",
+      );
+    copyLabel();
+    clipboard.dataset.copy = "";
+    clipboard.onclick = async () => {
+      if (await copy(current)) {
+        copyLabel(true);
+        setTimeout(copyLabel, 1600);
+      } else notice("请手动选择代码复制");
+    };
+    if (!data) continue;
+
+    const edit = make("button", "navbtn");
+    const run = make("button", "navbtn run-snippet");
+    run.title = "运行或停止 · ⌘Enter / Ctrl+Enter";
+    actions.prepend(edit);
+    if (/^(python|py|js|javascript)$/i.test(lang)) clipboard.before(run);
+    const caption = make("div", "snippet-info");
     block.append(caption);
     const host = make("div", "inline-host");
     host.id = "edit-snippet-" + i;
     edit.setAttribute("aria-controls", host.id);
     bar.after(host);
-    let current = data;
     let lastBar;
-    function paint({ value, open, running = false, dirty = false }) {
-      current = value;
+    function paint({
+      value,
+      open,
+      running = false,
+      dirty = false,
+      active = value.code,
+    }) {
+      current = active;
       // Typing updates the captured code without rebuilding the toolbar.
-      const state = [open, running, dirty && !open, value.code !== data.code].join("/");
+      const state = [
+        open,
+        running,
+        dirty && !open,
+        value.code !== data.code,
+        value.entry,
+        value.files?.length,
+      ].join("/");
       if (open && lastBar === state) return;
       lastBar = state;
       block.classList.toggle("editing", open);
       block.classList.toggle("revised", value.code !== data.code);
       edit.setAttribute("aria-expanded", String(open));
-      label.textContent = lang.toUpperCase() + (dirty && !open ? " · 草稿" : "");
+      label.textContent =
+        lang.toUpperCase() +
+        (value.entry ? " · " + (value.files.length + 1) + " 个文件" : "") +
+        (dirty && !open ? " · 草稿" : "");
+      if (value.entry) {
+        run.title = "运行 " + value.entry + " · ⌘Enter / Ctrl+Enter";
+        clipboard.title = "复制当前文件";
+      }
       edit.replaceChildren(icon(open ? "down" : "edit"), open ? "收起" : "编辑");
       run.replaceChildren(icon(running ? "close" : "play"), running ? "停止" : "运行");
       caption.replaceChildren();
@@ -164,25 +203,14 @@ function codeBlocks(article) {
       }
     }
     paint({ value: data, open: false });
-    const copyLabel = (done = false) =>
-      clipboard.replaceChildren(
-        icon(done ? "check" : "copy"),
-        done ? "已复制" : "复制",
-      );
-    copyLabel();
-    clipboard.dataset.copy = "";
-    clipboard.onclick = async () => {
-      if (await copy(current.code)) {
-        copyLabel(true);
-        setTimeout(copyLabel, 1600);
-      } else notice("请手动选择代码复制");
-    };
-
     async function load(start) {
       edit.disabled = run.disabled = true;
       block.setAttribute("aria-busy", "true");
       try {
-        const { mount } = await import(home + "embed/assets/inline.js");
+        const [{ mount }] = await Promise.all([
+          import(home + "embed/assets/inline.js"),
+          editorStyles(),
+        ]);
         const heading = all("h1,h2,h3,h4,h5,h6", article)
           .filter(
             (h) => h.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING,

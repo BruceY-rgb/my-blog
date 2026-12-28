@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadLibrary, searchLibrary, type LibraryItem } from "./library";
 import { SnippetPreview } from "./preview";
+import { snippetText } from "./records";
 import { canWrite } from "./repository";
 import "./shelf.css";
 
@@ -54,7 +55,7 @@ function Glyph({ name }: { name: string }) {
 function Row({ item, filters }: { item: LibraryItem; filters: Filters }) {
   const id = item.key?.startsWith("lab:") ? item.key.slice(4) : "";
   const words = filters.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const text = [item.notes, item.code, item.stdin].join("\n");
+  const text = words.length ? snippetText(item) : "";
   const lower = text.toLowerCase();
   const hit = words.find((word) => lower.includes(word));
   const offset = hit ? lower.indexOf(hit) : -1;
@@ -66,7 +67,9 @@ function Row({ item, filters }: { item: LibraryItem; filters: Filters }) {
       {text.slice(offset + hit.length, offset + 120)}
     </>
   ) : (
-    item.notes.trim() || (item.code && item.code.split("\n").length + " 行代码")
+    item.notes.trim() ||
+    item.entry ||
+    (item.code && item.code.split("\n").length + " 行代码")
   );
   return (
     <li className="shelf-row">
@@ -74,11 +77,12 @@ function Row({ item, filters }: { item: LibraryItem; filters: Filters }) {
       <div className="shelf-description">
         <div className="shelf-meta">
           <span>{item.label}</span>
+          {item.files && <small>{item.files.length + 1} 个文件</small>}
           {id && <code>{id}</code>}
           {item.dirty && <span className="pending">未同步</span>}
         </div>
         <a href={withFilters(item.href, filters)} className="shelf-open">
-          {item.title || "未命名片段"}
+          {item.title || (item.entry ? "未命名项目" : "未命名片段")}
         </a>
         {excerpt && <p>{excerpt}</p>}
       </div>
@@ -227,8 +231,8 @@ export function Shelf() {
               type="search"
               autoComplete="off"
               value={q}
-              placeholder="搜索代码、笔记或文章"
-              aria-label="搜索代码、笔记或文章"
+              placeholder="搜索代码、文件或笔记"
+              aria-label="搜索代码、文件、笔记或文章"
               onChange={(e) => filter({ q: e.target.value })}
             />
             {q && (
@@ -292,7 +296,8 @@ export function Shelf() {
                       : "实验库还是空的"}
               </p>
               {active && <button onClick={() => filter(empty)}>清除筛选</button>}
-              <a href="?new=1">新建片段 →</a>
+              <a href={withFilters("?new=1", filters)}>新建片段 →</a>
+              <a href={withFilters("?new=project", filters)}>新建项目 →</a>
             </div>
           )}
         </>

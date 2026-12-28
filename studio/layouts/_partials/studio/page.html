@@ -34,7 +34,7 @@
   {{- $styles := slice (resources.Get "css/td/chroma/light.css") (resources.Get "css/td/chroma/dark.css") (resources.Get "studio.css") (resources.Get "commands.css") (resources.Get "inline.css") -}}
   {{- $css := $styles | resources.Concat "styles/studio.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
-  {{ if in (slice "lab" "read") $view }}<link rel="stylesheet" href="{{ "embed/assets/lab.css" | relURL }}">{{ end }}
+  {{ if eq $view "lab" }}<link rel="stylesheet" href="{{ "embed/assets/lab.css" | relURL }}">{{ end }}
   {{- $js := resources.Get "studio.js" | js.Build (dict "targetPath" "scripts/studio.js" "minify" hugo.IsProduction) | fingerprint }}
   <script defer src="{{ $js.RelPermalink }}"></script>
 </head>

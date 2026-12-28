@@ -71,7 +71,7 @@ sourcePath: scientific-research/LearningHumans/AbstractSkeletons.md
 
 ### 2. 代码实现
 
-```python
+```python lab=coco-keypoints
 kp_names = [
     'nose',
     'left_eye',

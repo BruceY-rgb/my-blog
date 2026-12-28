@@ -1,7 +1,7 @@
 import type { Entry } from "./records";
 
 export type RepoEntry = Entry & { revision: string };
-export type Snippet = Pick<Entry, "code" | "stdin" | "notes">;
+export type Snippet = Pick<Entry, "code" | "stdin" | "notes" | "entry" | "files">;
 export type Target = { key: string; revision: string };
 export type ArticleLab = Snippet &
   Target & {
@@ -66,20 +66,20 @@ export async function listNotes(): Promise<RepoEntry[]> {
 }
 
 export async function saveNote(
-  { id, title, language, code, stdin, notes }: Entry,
+  { id, title, language, code, stdin, notes, entry, files }: Entry,
   revision?: string,
 ): Promise<RepoEntry> {
-  const { entry } = await request<{ entry: RepoEntry }>({
+  const { entry: saved } = await request<{ entry: RepoEntry }>({
     action: "save",
-    entry: { id, title, language, code, stdin, notes },
+    entry: { id, title, language, code, stdin, notes, entry, files },
     revision,
   });
-  return { ...entry, updated: Date.now() };
+  return { ...saved, updated: Date.now() };
 }
 
 export function saveArticle(
   { key, revision }: Target,
-  { code, stdin, notes }: Snippet,
+  { code, stdin, notes, entry, files }: Snippet,
   url = location.pathname,
 ) {
   return request<Target>({
@@ -87,6 +87,6 @@ export function saveArticle(
     url,
     key,
     revision,
-    entry: { code, stdin, notes },
+    entry: { code, stdin, notes, entry, files },
   });
 }

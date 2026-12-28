@@ -1,5 +1,6 @@
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { checkId, checkText, languageName, escapes } from "./lab-format.mjs";
+import { checkProject, defaultEntry } from "./project-files.mjs";
 export { formatLab } from "./lab-format.mjs";
 
 const gap = /^\r?\n[ \t]*\r?\n$/;
@@ -19,7 +20,7 @@ function bodyOffset(markdown) {
 
 // Raw info strings are intentionally stricter than Markdown's decoded lang/meta.
 // A block with attributes, highlighting options, etc. cannot be rewritten safely.
-function fence(node, body, allowStdin = false) {
+function fence(node, body, extension = false) {
   if (node?.type !== "code" || node.position.start.column !== 1) return;
   const { start, end } = node.position;
   const raw = body.slice(start.offset, end.offset);
@@ -27,24 +28,28 @@ function fence(node, body, allowStdin = false) {
   if (!open) return;
   const [language, meta, ...rest] = open[2].trim().split(/[ \t]+/);
   const marked = meta === "lab" || meta?.startsWith("lab=") === true;
-  const stdin = allowStdin && language === "text" && meta === "stdin";
+  const stdin = extension && language === "text" && meta === "stdin";
+  const file = marked ? rest[0] : extension ? meta : undefined;
+  const path = file?.startsWith("file=") ? file.slice(5) : undefined;
   if (
-    rest.length ||
-    (meta && !marked && !stdin) ||
+    rest.length !== (marked && path !== undefined ? 1 : 0) ||
+    (meta && !marked && !stdin && path === undefined) ||
     (language && !languageName.test(language))
   ) {
-    if (marked) throw new Error("lab 围栏只接受语言和 lab=标识，请移除其他属性。");
+    if (marked || path !== undefined)
+      throw new Error("lab 围栏只接受语言、lab=标识和可选的 file=文件名。");
     return;
   }
   // CommonMark accepts an implicit closing fence at EOF. Never rewrite it.
   const close = /(?:\r?\n)(`{3,}|~{3,})[ \t]*$/.exec(raw);
   if (!close || !close[1].startsWith(open[1])) {
-    if (marked || stdin) throw new Error("lab 或 stdin 代码围栏未正确闭合。");
+    if (marked || stdin || path !== undefined)
+      throw new Error("lab、file 或 stdin 代码围栏未正确闭合。");
     return;
   }
   const id = meta?.startsWith("lab=") ? meta.slice(4) : "";
   if (meta?.startsWith("lab=")) checkId(id);
-  return { language, id, marked, stdin, code: node.value };
+  return { language, id, marked, stdin, path, code: node.value };
 }
 
 // Notes are text. Encode HTML and Markdown link delimiters on output, and
@@ -74,6 +79,18 @@ function headingText(node) {
   return node.children?.map(headingText).join("") ?? node.value ?? node.alt ?? "";
 }
 
+// Source offsets and fenced values preserve CRLF. Editors and the catalog use
+// LF consistently, including in the auxiliary project files.
+export function labContents({ code, stdin, notes, entry, files }) {
+  const lf = (s) => s.replaceAll("\r\n", "\n");
+  const data = { code: lf(code), stdin: lf(stdin), notes: lf(notes) };
+  if (files) {
+    data.entry = entry;
+    data.files = files.map((file) => ({ path: file.path, code: lf(file.code) }));
+  }
+  return data;
+}
+
 export function parseLabs(markdown, options) {
   checkText(markdown, options);
   const offset = options?.bodyOnly ? 0 : bodyOffset(markdown);
@@ -99,6 +116,7 @@ export function parseLabs(markdown, options) {
     let end = node.position.end.offset;
     let stdin = "",
       notes = "";
+    let project;
     // Do not claim adjacent content on ordinary unmarked fences. Only the
     // reserved extension syntax after exactly one blank line is part of a lab.
     const next = () => {
@@ -107,9 +125,21 @@ export function parseLabs(markdown, options) {
         return candidate;
     };
     if (marked) {
-      const input = fence(next(), body, true);
-      if (input?.stdin) {
-        stdin = input.code;
+      const files = [];
+      let part = fence(next(), body, true);
+      while (part && !part.marked && part.path !== undefined) {
+        if (defaultEntry(part.language) !== defaultEntry(language))
+          throw new Error("同一个实验内的文件应使用相同语言。");
+        files.push({ path: part.path, code: part.code });
+        end = nodes[++i].position.end.offset;
+        part = fence(next(), body, true);
+      }
+      if (block.path !== undefined || files.length) {
+        project = { entry: block.path ?? defaultEntry(language), files };
+        checkProject({ language, ...project });
+      }
+      if (part?.stdin) {
+        stdin = part.code;
         end = nodes[++i].position.end.offset;
       }
       const annotation = note(next(), body);
@@ -125,6 +155,7 @@ export function parseLabs(markdown, options) {
       marked,
       language,
       code,
+      ...project,
       stdin,
       notes,
       ...(options?.withHeading && marked ? { heading } : {}),

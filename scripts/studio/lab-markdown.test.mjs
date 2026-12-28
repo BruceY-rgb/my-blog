@@ -154,3 +154,121 @@ test("仅显式禁用 Hugo 渲染的独立实验记录可包含短代码", () =>
     { ...entry, stdin: "", start: 0, end: text.length, marked: true },
   ]);
 });
+
+test("连续的 file 围栏、输入和笔记归为一个实验，短语言名与反引号无损往返", () => {
+  const start = formatLab(example);
+  const helper = block("py file=src/统计.py", "msg = '```'\n\n", "~~~");
+  const empty = block("python file=src/__init__.py", "");
+  const body = [start, helper, empty, input, annotation].join("\n\n");
+  const first = parseLabs(body);
+  assert.deepEqual(first, [
+    {
+      ...example,
+      start: 0,
+      end: body.length,
+      marked: true,
+      entry: "main.py",
+      files: [
+        { path: "src/统计.py", code: "msg = '```'\n\n" },
+        { path: "src/__init__.py", code: "" },
+      ],
+      stdin: "2\n3\n",
+      notes: "第一行\n\n第二行",
+    },
+  ]);
+  const markdown = formatLab(first[0]);
+  assert.ok(markdown.startsWith(start + "\n\n````python file=src/统计.py"));
+  assert.deepEqual(parseLabs(markdown), [{ ...first[0], end: markdown.length }]);
+});
+
+test("有名入口独立保留，只有带辅助文件的默认入口可省略 file 属性", () => {
+  const base = {
+    language: "js",
+    id: "demo",
+    code: "console.log(1)",
+    stdin: "",
+    notes: "",
+  };
+  for (const entry of ["src/index.js", "main.js"]) {
+    for (const files of [[], [{ path: "src/utils.js", code: "export const x = 3" }]]) {
+      const data = { ...base, entry, files };
+      const markdown = formatLab(data);
+      const info = markdown.split("\n")[0];
+      assert.equal(
+        info.includes(" file=" + entry),
+        entry !== "main.js" || files.length === 0,
+      );
+      assert.deepEqual(parseLabs(markdown), [
+        { ...data, start: 0, end: markdown.length, marked: true },
+      ]);
+    }
+  }
+  const source = block("javascript lab", "go()") + "\n\n" + block("js file=a.js", "");
+  assert.equal(parseLabs(source)[0].entry, "main.js");
+});
+
+test("普通代码和另一个实验不能并入项目，辅助文件须紧邻入口", () => {
+  const main = formatLab(example);
+  const file = block("python file=more.py", "pass");
+  const other = block("python lab=other file=other.py", "pass");
+  for (const suffix of [
+    "\n" + file,
+    "\n\n\n" + file,
+    "\n\n正文\n\n" + file,
+    "\n\n" + block("python", "pass") + "\n\n" + file,
+    "\n\n" + file.replace(/^/gm, "> "),
+    "\n\n" + other,
+  ]) {
+    const [lab] = parseLabs(main + suffix);
+    assert.equal(lab.end, main.length);
+    assert.ok(!("entry" in lab) && !("files" in lab));
+  }
+  const ordinary = block("python", "x = 1");
+  const [plain, lab, next] = parseLabs(
+    [ordinary, file, main, file, other].join("\n\n"),
+  );
+  assert.equal(plain.end, ordinary.length);
+  assert.equal(lab.files.length, 1);
+  assert.equal(next.entry, "other.py");
+});
+
+test("文件语言、路径、数量、内容与冲突一并校验", () => {
+  const start = formatLab(example) + "\n\n";
+  const project = { ...example, entry: "main.py", files: [] };
+  const helper = (path, code = "pass") => ({ path, code });
+  for (const path of [
+    "",
+    "/tmp/a.py",
+    "../a.py",
+    "a/../b.py",
+    "a/./b.py",
+    ".hidden/a.py",
+    "d//a.py",
+    "a\\b.py",
+    "C:/a.py",
+    "a b.py",
+    "a%2fb.py",
+    "a#b.py",
+    "a.js",
+    "main.py",
+    "main.py/a.py",
+    "x".repeat(158) + ".py",
+  ]) {
+    assert.throws(() => parseLabs(start + block("py file=" + path, "pass")), path);
+    assert.throws(() => formatLab({ ...project, files: [helper(path)] }), path);
+  }
+  for (const files of [
+    [helper("a.py"), helper("a.py")],
+    [helper("a.py/b.py"), helper("a.py")],
+    [helper("a.py", null)],
+    [helper("a.py", "{{< note >}}")],
+    Array.from({ length: 32 }, (_, i) => helper(i + ".py")),
+    null,
+    undefined,
+  ])
+    assert.throws(() => formatLab({ ...project, files }));
+  assert.throws(() => formatLab({ ...example, files: [] }));
+  assert.throws(() => parseLabs(start + block("js file=mod.js", "")), /语言/);
+  assert.throws(() => parseLabs(block("rust lab=foo file=demo.rs", "")), /支持/);
+  assert.throws(() => parseLabs(start + "```py file=mod.py\npass"), /闭合/);
+});

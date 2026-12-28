@@ -185,7 +185,7 @@ d1=dict(zip(d.values(), d.keys()))
 - 输入：字符串形式的表达式
 - 返回值：表达式的结算结果
 
-```python
+```python lab=eval-literals
 result = eval("3 + 4 * 2") # result = 11
 x = 5
 result = eval("x * 2") # 返回10
@@ -239,7 +239,8 @@ print(s)
 - `any()`当可迭代对象中任一元素为真时返回`True`，如果可迭代对象为空则返回`False`。(可以看做 **多个参数的或操作**)
 
 <aside class="admonition example">
-```python
+
+```python lab=prime-check
 n=47
 all([n%k for k in range(2, n)]) # True
 ```
@@ -303,7 +304,8 @@ result1 = sCircle(2)
 - **位置参数**：函数调用时，实参默认按**照位置顺序进行传递**，并且要求个数和形参完全匹配
 
 <aside class="admonition example">
-```python
+
+```python lab=positional-arguments
 def demo1(name, age):
     print(f"My name is {name}. I am {age}.")
     return 
@@ -338,7 +340,7 @@ My name is Tom. I am 19.
 <aside class="admonition example">
 **一个星号**：作为**元组**接受数据
 
-```python
+```python lab=variable-arguments
 def demo3(a, *args):
     print(a)
     print(type(args))
@@ -432,11 +434,12 @@ python会将上述返回表达式打包成`return("Mike", 18, 90)`
 <aside class="admonition example">
 ![全局变量与局部变量的例子](/my-blog/2026/04/11/Python/Chapter5/image-35.png)
 </aside>
+
 ### 5.5.3 参数传递
 
 - 不可变类型：函数内部不能修改原始对象，而是会创建新的对象(如果需要修改的话)
 
-```python
+```python lab=string-reassignment
 def modify_string(s):
     # 尝试修改字符串(实际上是创建了一个新的字符串)
     s = s + ' world'
@@ -448,7 +451,7 @@ print(my_string) # hello
 
 - 可变类型：函数内部对参数的修改会影响到原始对象
 
-```python
+```python lab=list-mutation
 def modify_list(lst):
     # 向传入的列表添加元素
     lst.append(4)
@@ -485,36 +488,55 @@ print(my_list) # 1, 2, 3, 4
 - `.py`文件即模块
 - 包含变量、函数、类
 
-<aside class="admonition example">
-```python
-# math_tools.py
-PI = 3.1415926535
-def circle_area(r):
-    return PI * r * r
-# main.py
-import math_tools
-print(math_tools.PI)
-print(math_tools.circle_area(3))
-```
-</aside>
+例如把计算圆面积的函数放在 `math_tools.py` 里，其他文件就可以导入它。
+
 #### 2. 包定义
 
-- 含`__init.py__`的文件夹
+- 常规包的目录中包含 `__init__.py`
 - 多级嵌套包结构
 
 <aside class="admonition example">
 ![包的示例](/my-blog/2026/04/11/Python/Chapter5/image-37.png)
 </aside>
+
 ### 5.6.2 导入方式
 
-- 全量导入：`import math_tools`
-  - 通过`mrth.tools.PI`调用
-- 精确导入：`from math_tools import PI`
-  - 直接使用`PI`
-- 别名导入：`import math_tools as mt`
-  - 简化模块长度
-- 包内导入：`from tools.math_tools circle_area`
-  - 多级包结构
+假设 `math_tools.py` 放在 `tools` 包里，下面三种写法都能调用同一个函数。
+
+| 方式 | 导入 | 调用 |
+| --- | --- | --- |
+| 导入模块 | `import tools.math_tools` | `tools.math_tools.circle_area(3)` |
+| 导入函数 | `from tools.math_tools import circle_area` | `circle_area(3)` |
+| 模块别名 | `import tools.math_tools as mt` | `mt.circle_area(3)` |
+
+#### 用包计算圆的面积
+
+`main.py` 从 `tools` 导入 `circle_area`。打开 `tools/__init__.py`，可以看到它从同一目录的 `math_tools.py` 导出了这个函数。
+
+```python lab=circle-area
+from tools import circle_area
+
+radius = float(input())
+area = circle_area(radius)
+print(f"半径 {radius:g}，面积 {area:.2f}")
+```
+
+```python file=tools/__init__.py
+from .math_tools import circle_area
+```
+
+```python file=tools/math_tools.py
+from math import pi
+
+def circle_area(radius):
+    return pi * radius ** 2
+```
+
+```text stdin
+3
+```
+
+把输入里的半径从 3 改成 6，再运行一次。半径翻倍，面积会从 28.27 变成 113.10。
 
 ### 5.6.3 标准模块
 
@@ -543,7 +565,7 @@ print(math_tools.circle_area(3))
 
 - 思路：用随机函数模拟投掷硬币的过程；掷10000次硬币，正面向上用1表示，反面向上用0表示。
 
-```python
+```python lab=coin-toss
 import random
 n = int(input("请输入模拟次数："))
 s = 0
@@ -553,11 +575,15 @@ for _ in range(n):
 print(f'正面概率：{s/n*100:.2f}%')
 ```
 
+```text stdin
+10000
+```
+
 **随机抽取扑克**
 
 题目1.模拟抽取一张扑克牌
 
-```python
+```python lab=draw-card
 import random
 
 suits = ['红桃', '黑桃', '方块', '梅花']
@@ -578,7 +604,7 @@ print("抽到的牌是：", card)
 
 题目2.统计抽到红桃的概率
 
-```python
+```python lab=hearts-probability
 import random
 
 suits = ['红桃', '黑桃', '方块', '梅花']
@@ -641,7 +667,8 @@ print("抽到红桃的概率：", probability)
 `lambda`是Python预留的关键字，`arg`和`expression`由用户自定义。通常用于编写简单的、只使用一次 ，而不需要正式定义的一个函数
 
 <aside class="admonition example">
-```python
+
+```python lab=lambda-linear
 def func1(x):
     y = 2 * x + 5
     return y
@@ -652,7 +679,7 @@ func2 = lambda x: 2 * x + 5
 print(func2(10))
 ```
 
-```python
+```python lab=lambda-add
 def func1(a, b):
     y = a + b
     return y

@@ -95,7 +95,7 @@ class Circle:
 - 调用时**无需显式传递** `self` 参数
 - 访问或修改对象属性需要以 `self` 为前缀
 
-```python
+```python lab=circle-area
 class Circle:
     def __init__(self, radius):
         self.radius = radius
@@ -226,7 +226,7 @@ if 5 > 3:
 | 修改影响 | 修改类变量影响所有实例 | 修改实例变量只影响该实例 |
 | 名字冲突 | 可被实例同名属性遮蔽 | 优先于类名字空间中的同名项 |
 
-```python
+```python lab=class-attributes
 class Car:
     price = 100000           # 类名字空间
 
@@ -288,7 +288,7 @@ class MyList(list):
 
 "如果一只动物走起来像鸭子，叫起来像鸭子，那么它就是鸭子。" —— 只关心对象是否有某个方法，不关心对象的具体类型。
 
-```python
+```python lab=duck-typing
 class Dog:
     def speak(self):
         return "Woof!"
@@ -318,7 +318,7 @@ animal_speak(Alice)  # 输出: Meow!
 
 ### 11.3 运算符重载示例
 
-```python
+```python lab=addition-by-type
 print(12 + 6)       # 18
 print('12' + '6')   # '126' — 同一个 +，不同类型不同行为
 ```

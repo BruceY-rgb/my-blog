@@ -80,7 +80,7 @@ for (const [section, terms] of Object.entries(termPaths)) {
   }
 }
 await updatePosts();
-await prepareEmbeds();
+await prepareEmbeds({ prune: !serve });
 const host = "127.0.0.1";
 const api = serve
   ? await startLabServer({

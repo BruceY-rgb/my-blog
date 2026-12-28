@@ -22,7 +22,7 @@ sourcePath: javascriptnote/basicGrammer.md
 
 `JavaScript`最常用的输出方式是`console.log()`，它会在控制台打印内容，并**自动换行**
 
-```js
+```js lab=console-output
 // 打印一个字符串
 console.log("Hello, world!");
 
@@ -107,6 +107,7 @@ rl.close("close", ()=>{
 });
 ```
 </aside>
+
 ## 3. 变量
 
 `JavaScript`有三种声明变量的方式
@@ -115,7 +116,7 @@ rl.close("close", ()=>{
 - `const`:声明常量，赋值后不能修改
 - `var`:功能和`let`类似，但是比较古早不推荐使用
 
-```js
+```js lab=variables
 // let：声明可以修改的变量
 let score = 80;
 console.log(score); // 输出：80
@@ -142,7 +143,7 @@ console.log(x); // 输出：42
 
 ![JavaScript基本数据类型](/my-blog/2026/08/30/javascriptnote/basicGrammer/image.png)
 
-```js
+```js lab=data-types
 // number：整数和小数都是 number，不区分
 let intNum = 42;
 let floatNum = 3.14;
@@ -174,7 +175,7 @@ console.log(a, b);
 
 用`typeof`运算符可以检查一个值的类型
 
-```python
+```js lab=typeof
 console.log(typeof 42);          // "number"
 console.log(typeof 3.14);        // "number"
 console.log(typeof "hello");     // "string"
@@ -189,7 +190,7 @@ console.log(typeof null);        // "object"
 
 不同类型之间经常需要互相转换，`JavaScript`提供了几个常用函数
 
-```js
+```js lab=number-and-string
 // 字符串转数字
 console.log(Number("42"));       // 42
 console.log(Number("3.14"));     // 3.14
@@ -212,7 +213,7 @@ console.log((42).toString());    // "42"
 
 还有一个我们会经常碰到的情况：字符串拼接时的隐式转换
 
-```js
+```js lab=implicit-conversion
 // 字符串 + 数字 = 字符串拼接
 console.log("age: " + 25);      // "age: 25"
 console.log("3" + 4);           // "34"（字符串拼接，不是加法！）
@@ -233,7 +234,7 @@ console.log(Number("3") + 4);   // 7
 
 ### 6.1 算数运算符
 
-```js
+```js lab=arithmetic
 let a = 17, b = 5;
 
 console.log(a + b);   // 22（加法）
@@ -263,9 +264,10 @@ console.log(c); // 30v
 <aside class="admonition warning">
 `JavaScript`的除法`/`默认就是数学中的除法，`17/5`得到`3.4`，不会**自动截断成整数**。想要整数除法的效果，就用`Math.floor()`向下取整
 </aside>
+
 ### 6.2 比较运算符
 
-```js
+```js lab=comparisons
 let a = 10, b = 20;
 
 console.log(a > b);    // false
@@ -300,6 +302,7 @@ console.log(null == undefined); // true（坑！）
 
 宽松相等会做各种意想不到的类型转换
 </aside>
+
 ```js
 let a = 10, b = 20;
 
@@ -327,7 +330,7 @@ console.log(null == undefined); // true（坑！）
 
 ### 6.3 逻辑运算符
 
-```js
+```js lab=logical-operators
 let a = 10, b = 20;
 
 // && 逻辑与：两个都为真才是真
@@ -348,7 +351,7 @@ console.log(!false);    // true
 
 位运算直接操作数字的二进制位，在处理二进制相关问题时非常搞笑
 
-```js
+```js lab=bitwise-operators
 let a = 10; // 二进制 1010
 let b = 12; // 二进制 1100
 
@@ -384,7 +387,7 @@ if (n & 1) {
 
 ### 7.1 if/else if/else
 
-```js
+```js lab=conditionals
 let score = 85;
 
 if(score >= 90) {
@@ -427,7 +430,7 @@ console.log();
 
 ### 7.3 while循环
 
-```js
+```js lab=while-loops
 // while：先判断条件，再执行循环体
 let sum = 0;
 let i = 1;
@@ -455,7 +458,7 @@ while 循环在条件满足时重复执行，适合不确定循环次数的场�
 
 `JavaScript`用`throw`抛出错误，用`try-catch-finally`接住
 
-```js
+```js lab=catch-and-finally
 function parseAge(input) {
     const n = Number(input);
     if (Number.isNaN(n)) {

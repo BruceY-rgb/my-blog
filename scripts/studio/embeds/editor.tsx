@@ -1,65 +1,40 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { basicSetup } from "codemirror";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
-import {
-  HighlightStyle,
-  StreamLanguage,
-  syntaxHighlighting,
-} from "@codemirror/language";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
-import { cpp } from "@codemirror/lang-cpp";
-import { go } from "@codemirror/lang-go";
-import { css } from "@codemirror/lang-css";
-import { html } from "@codemirror/lang-html";
-import { json } from "@codemirror/lang-json";
-import { markdown } from "@codemirror/lang-markdown";
-import { java, c } from "@codemirror/legacy-modes/mode/clike";
-import { shell } from "@codemirror/legacy-modes/mode/shell";
-import { standardSQL } from "@codemirror/legacy-modes/mode/sql";
-import { yaml } from "@codemirror/legacy-modes/mode/yaml";
-import { gas } from "@codemirror/legacy-modes/mode/gas";
-import { octave } from "@codemirror/legacy-modes/mode/octave";
-import { sml } from "@codemirror/legacy-modes/mode/mllike";
-import { pascal } from "@codemirror/legacy-modes/mode/pascal";
-
 import { languageInfo } from "./language-info";
-export { normalize } from "./language-info";
 
-const grammars: Record<string, () => Extension> = {
-  python: python,
-  javascript: javascript,
-  c: () => StreamLanguage.define(c),
-  cpp: cpp,
-  java: () => StreamLanguage.define(java),
-  go: go,
+const core: Record<string, () => Extension> = {
+  python,
+  javascript,
   typescript: () => javascript({ typescript: true }),
   jsx: () => javascript({ jsx: true }),
   tsx: () => javascript({ jsx: true, typescript: true }),
-  html: html,
-  css: css,
-  json: json,
-  sql: () => StreamLanguage.define(standardSQL),
-  bash: () => StreamLanguage.define(shell),
-  markdown: markdown,
-  yaml: () => StreamLanguage.define(yaml),
-  asm: () => StreamLanguage.define(gas),
-  matlab: () => StreamLanguage.define(octave),
-  sml: () => StreamLanguage.define(sml),
-  pascal: () => StreamLanguage.define(pascal),
   tiger: () => [],
   plaintext: () => [],
 };
-export const languages: Record<string, [string, string, () => Extension]> =
-  Object.fromEntries(
-    Object.entries(grammars).map(([key, load]) => [
-      key,
-      [...languageInfo[key], load] as [string, string, () => Extension],
-    ]),
-  );
+
+// Both executable languages already ship with the editor. Only fetch the
+// larger grammar collection if a different language is actually displayed.
+export function useGrammar(language: string) {
+  const [extras, setExtras] = useState<typeof core>();
+  const known = Object.hasOwn(languageInfo, language);
+  const load = Object.hasOwn(core, language) ? core[language] : undefined;
+  useEffect(() => {
+    if (known && !load && !extras)
+      import("./extra-grammars")
+        .then(({ grammars }) => setExtras(grammars))
+        .catch(() => {
+          /* Offline plain text remains editable. */
+        });
+  }, [known, load, extras]);
+  return known ? (load ?? extras?.[language]) : undefined;
+}
 
 const colors = syntaxHighlighting(
   HighlightStyle.define([
@@ -107,42 +82,62 @@ export function Editor({
   reading,
   onEdit,
   wrap = false,
+  file = "",
+  entry,
+  files,
 }: {
   wrap?: boolean;
+  file?: string;
+  entry?: string;
+  files?: { path: string }[];
   initial: string;
   language: string;
   reading: boolean;
   onEdit: (text: string) => void;
 }) {
+  const grammar = useGrammar(language);
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  // Keep one live view, with separate selections and undo histories per file.
+  const buffers = useRef(new Map<string, EditorState>());
   const onChange = useRef(onEdit);
   onChange.current = onEdit;
   useLayoutEffect(() => {
-    const editor = new EditorView({
-      parent: parent.current!,
-      doc: initial,
-      extensions: [
-        lang.of([]),
-        mode.of([]),
-        colors,
-        basicSetup,
-        EditorView.contentAttributes.of({
-          "aria-label": "代码编辑器",
-          spellcheck: "false",
-        }),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) onChange.current(update.state.doc.toString());
-        }),
-      ],
-    });
+    const state =
+      buffers.current.get(file) ??
+      EditorState.create({
+        doc: initial,
+        extensions: [
+          lang.of([]),
+          mode.of([]),
+          colors,
+          basicSetup,
+          EditorView.contentAttributes.of({
+            "aria-label": file ? "代码编辑器 " + file : "代码编辑器",
+            spellcheck: "false",
+          }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) onChange.current(update.state.doc.toString());
+          }),
+        ],
+      });
+    const editor = new EditorView({ parent: parent.current!, state });
     view.current = editor;
-    return () => editor.destroy();
-  }, []);
+    return () => {
+      if (file) buffers.current.set(file, editor.state);
+      editor.destroy();
+    };
+  }, [file]);
   useLayoutEffect(() => {
-    const ext = Object.hasOwn(languages, language) ? languages[language][2]() : [];
+    for (const path of buffers.current.keys()) {
+      if (path !== entry && !files?.some((f) => f.path === path))
+        buffers.current.delete(path);
+    }
+  }, [entry, files]);
+  useLayoutEffect(() => {
+    const ext = grammar?.() ?? [];
     view.current!.dispatch({ effects: lang.reconfigure(ext) });
-  }, [language]);
+  }, [grammar, file]);
   useLayoutEffect(() => {
     const screen = matchMedia("(max-width:990px)");
     const adapt = () =>
@@ -152,6 +147,6 @@ export function Editor({
     adapt();
     screen.addEventListener("change", adapt);
     return () => screen.removeEventListener("change", adapt);
-  }, [reading, wrap]);
+  }, [reading, wrap, file]);
   return <div className="lab-editor" ref={parent} />;
 }

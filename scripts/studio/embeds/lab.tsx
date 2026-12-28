@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
-import { Editor, languages, normalize } from "./editor";
+import { languageInfo as languages, normalize } from "./language-info";
+import { ProjectEditor, selectedFile } from "./project";
+import { defaultEntry } from "../project-files.mjs";
 import { examples, demos } from "./examples";
 import {
   discard,
@@ -9,6 +11,8 @@ import {
   markdown,
   records,
   restore,
+  sameProject,
+  snippetText,
   save,
   type Entry,
   type Output,
@@ -53,12 +57,31 @@ const initial = (): Draft | null => {
     if (saved) return saved;
     return null;
   }
+  if (params.get("new") === "project") {
+    const js = params.get("template") === "js";
+    const language = js ? "javascript" : "python";
+    return {
+      ...newEntry(),
+      language,
+      entry: defaultEntry(language),
+      code: js
+        ? 'import { square } from "./math.js"\n\nconsole.log(square(6))'
+        : "from tools import square\n\nprint(square(6))",
+      files: [
+        js
+          ? { path: "math.js", code: "export function square(n) {\n  return n * n\n}" }
+          : { path: "tools.py", code: "def square(n):\n    return n * n" },
+      ],
+    };
+  }
   if (params.has("new")) return newEntry();
   if (params.get("from") === "article") {
     try {
       const data = JSON.parse(sessionStorage.getItem("brucey.lab.import")!);
       if (!data) return null;
-      const prev = docs.find((e) => e.source === data.source && e.code === data.code);
+      const prev = docs.find(
+        (e) => e.source === data.source && e.code === data.code && sameProject(e, data),
+      );
       if (prev) return prev;
       return { ...newEntry(), ...data, language: normalize(data.language) } as Entry;
     } catch {
@@ -164,7 +187,7 @@ function LocalRecords({ active }: { active: string }) {
     }
   }
   const list = all.filter((r) =>
-    [r.title, r.code, r.language, r.notes]
+    [r.title, r.language, snippetText(r)]
       .join(" ")
       .toLowerCase()
       .includes(q.trim().toLowerCase()),
@@ -211,7 +234,7 @@ function LocalRecords({ active }: { active: string }) {
       {list.map((r) => (
         <div key={r.id} className={"lab-file" + (active === r.id ? " chosen" : "")}>
           <a href={fromShelf("?note=" + encodeURIComponent(r.id))}>
-            <strong>{r.title || "未命名片段"}</strong>
+            <strong>{r.title || (r.entry ? "未命名项目" : "未命名片段")}</strong>
             <small>
               {languages[r.language]?.[0] || r.language}
               {!!r.updated && "　·　" + new Date(r.updated).toLocaleDateString("zh-CN")}
@@ -219,9 +242,15 @@ function LocalRecords({ active }: { active: string }) {
             </small>
           </a>
           <button
-            aria-label={"删除 " + (r.title || "未命名片段")}
+            aria-label={"删除 " + (r.title || (r.entry ? "未命名项目" : "未命名片段"))}
             onClick={() => {
-              if (!confirm("删除本机记录「" + (r.title || "未命名片段") + "」？"))
+              if (
+                !confirm(
+                  "删除本机记录「" +
+                    (r.title || (r.entry ? "未命名项目" : "未命名片段")) +
+                    "」？",
+                )
+              )
                 return;
               discard(r.id);
               if (r.id === active) location.replace(location.pathname);
@@ -243,6 +272,8 @@ function LocalRecords({ active }: { active: string }) {
 function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
   const [entry, render] = useState<Draft>(start || examples.prefix);
   const current = useRef(entry);
+  const [selected, select] = useState("");
+  const active = selectedFile(entry, selected);
   const [menu, setMenu] = useState("");
   const [reading, setReading] = useState(false);
   const [pane, setPane] = useState("output");
@@ -307,7 +338,13 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
     const prev = current.current;
     const next = { ...prev, ...values, updated: Date.now() };
     if (Object.hasOwn(examples, prev.id)) next.id = crypto.randomUUID();
-    if ("language" in values || "code" in values || "stdin" in values) {
+    if (
+      "language" in values ||
+      "code" in values ||
+      "stdin" in values ||
+      "files" in values ||
+      "entry" in values
+    ) {
       stop.current?.();
       display(undefined);
       delete next.result;
@@ -326,7 +363,9 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
   }
   async function writeFile() {
     if (!canWrite || inFlight.current) return;
-    const name = current.current.title.trim() || "未命名片段";
+    const name =
+      current.current.title.trim() ||
+      (current.current.entry ? "未命名项目" : "未命名片段");
     if (current.current.origin && !current.current.origin.dirty) return;
     if (
       !current.current.origin &&
@@ -390,21 +429,29 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
     display(undefined);
     setPane("output");
     const before = performance.now();
-    stop.current = runCode(language, code, stdin, (text, error) => {
-      stop.current = null;
-      setRunning(false);
-      const result = { text, error, elapsed: performance.now() - before };
-      display(result);
-      const next = { ...current.current, result };
-      if (Object.hasOwn(examples, next.id)) {
-        current.current = next;
-        render(next);
-      } else update({ ...next, updated: Date.now() }, false);
-      if (matchMedia("(max-width:720px)").matches)
-        requestAnimationFrame(() =>
-          document.querySelector(".lab-console")?.scrollIntoView({ block: "nearest" }),
-        );
-    });
+    stop.current = runCode(
+      language,
+      code,
+      stdin,
+      (text, error) => {
+        stop.current = null;
+        setRunning(false);
+        const result = { text, error, elapsed: performance.now() - before };
+        display(result);
+        const next = { ...current.current, result };
+        if (Object.hasOwn(examples, next.id)) {
+          current.current = next;
+          render(next);
+        } else update({ ...next, updated: Date.now() }, false);
+        if (matchMedia("(max-width:720px)").matches)
+          requestAnimationFrame(() =>
+            document
+              .querySelector(".lab-console")
+              ?.scrollIntoView({ block: "nearest" }),
+          );
+      },
+      current.current,
+    );
   }
   useEffect(() => {
     if (!demo && start && !isSample && !params.has("note") && !params.has("repo")) {
@@ -484,6 +531,23 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
               <LocalRecords active={!start || demo ? "" : entry.id} />
             )}
           </div>
+          <div className="lab-menu">
+            <button
+              className="lab-action"
+              aria-expanded={menu === "project"}
+              onClick={() => toggle("project")}
+            >
+              <Icon name="folder" />
+              新建项目
+              <Icon name="down" />
+            </button>
+            {menu === "project" && (
+              <div className="lab-popup project-templates">
+                <a href={fromShelf("?new=project")}>Python</a>
+                <a href={fromShelf("?new=project&template=js")}>JavaScript</a>
+              </div>
+            )}
+          </div>
           <a className="lab-action primary" href={fromShelf("?new=1")}>
             <Icon name="plus" />
             新建片段
@@ -551,15 +615,15 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
           <section className="lab-work">
             <div className="lab-top">
               {reading || entry.origin ? (
-                <h2>{entry.title || "未命名片段"}</h2>
+                <h2>{entry.title || (entry.entry ? "未命名项目" : "未命名片段")}</h2>
               ) : (
                 <label className="lab-title">
                   <input
                     ref={title}
                     value={entry.title}
                     maxLength={160}
-                    aria-label="片段标题"
-                    placeholder="未命名片段"
+                    aria-label={entry.entry ? "项目标题" : "片段标题"}
+                    placeholder={entry.entry ? "未命名项目" : "未命名片段"}
                     onChange={(e) => change({ title: e.target.value })}
                   />
                 </label>
@@ -597,6 +661,15 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
                   </button>
                   {menu === "more" && (
                     <div className="lab-popup downloads" onClick={() => setMenu("")}>
+                      {!reading && runnable && !entry.entry && (
+                        <button
+                          onClick={() =>
+                            change({ entry: defaultEntry(language), files: [] })
+                          }
+                        >
+                          转为多文件项目
+                        </button>
+                      )}
                       <button onClick={() => copy(md())}>复制为 Markdown</button>
                       <button onClick={() => download(filename + ".md", md())}>
                         导出 Markdown
@@ -604,12 +677,13 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
                       <button
                         onClick={() =>
                           download(
-                            filename + "." + (languages[language]?.[1] || "txt"),
-                            entry.code,
+                            active.path.split("/").pop() ||
+                              filename + "." + (languages[language]?.[1] || "txt"),
+                            active.code,
                           )
                         }
                       >
-                        下载源文件
+                        {entry.entry ? "下载当前文件" : "下载源文件"}
                       </button>
                       <button onClick={duplicate}>另存副本</button>
                     </div>
@@ -620,7 +694,11 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
                     className="lab-run"
                     disabled={!entry.code.trim()}
                     onClick={execute}
-                    title={keys + " + Enter"}
+                    title={
+                      (entry.entry ? "运行 " + entry.entry + " · " : "") +
+                      keys +
+                      " + Enter"
+                    }
                   >
                     <Icon name={running ? "stop" : "play"} />
                     {running ? "停止" : "运行"}
@@ -638,8 +716,11 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
             <div className="lab-grid">
               <section className="lab-code">
                 <div className="lab-bar">
-                  {reading || entry.origin ? (
-                    <span>{languages[language]?.[0] || language}</span>
+                  {reading || entry.origin || entry.entry ? (
+                    <span>
+                      {languages[language]?.[0] || language}
+                      {entry.files && " · " + (entry.files.length + 1) + " 个文件"}
+                    </span>
                   ) : (
                     <label className="lab-lang">
                       <select
@@ -659,16 +740,21 @@ function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
                       <Icon name="down" />
                     </label>
                   )}
-                  <button title="复制代码" onClick={() => copy(entry.code)}>
+                  <button
+                    title={entry.entry ? "复制当前文件" : "复制代码"}
+                    onClick={() => copy(active.code)}
+                  >
                     <Icon name="copy" />
                     复制
                   </button>
                 </div>
-                <Editor
-                  initial={entry.code}
+                <ProjectEditor
+                  value={entry}
                   language={language}
                   reading={reading}
-                  onEdit={(code) => change({ code })}
+                  selected={selected}
+                  select={select}
+                  change={change}
                 />
               </section>
               <div className="lab-side">

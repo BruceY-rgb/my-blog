@@ -1,5 +1,5 @@
-import { mkdir, writeFile, copyFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, writeFile, copyFile, readdir, rm } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -12,8 +12,9 @@ const pages = {
 };
 
 // Keep React, the editor and the Python runtime off the reading path.
-export async function prepareEmbeds() {
-  await build({
+export async function prepareEmbeds({ prune = false } = {}) {
+  const assets = join(output, "embed/assets");
+  const result = await build({
     absWorkingDir: root,
     entryPoints: ["workbench", "lab", "inline", "commands"].map(
       (name) => "scripts/studio/embeds/" + name + ".tsx",
@@ -30,7 +31,8 @@ export async function prepareEmbeds() {
         "@lezer/common",
       ].map((name) => [name, join(root, "node_modules", name)]),
     ),
-    outdir: join(output, "embed/assets"),
+    outdir: assets,
+    metafile: prune,
     format: "esm",
     target: "es2020",
     bundle: true,
@@ -38,6 +40,18 @@ export async function prepareEmbeds() {
     jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
   });
+
+  // Hugo copies every file in this generated mount, including obsolete
+  // hashed chunks left by watch mode. Keep the current build plus its lazy imports.
+  if (prune) {
+    const emitted = new Set(
+      Object.keys(result.metafile.outputs).map((p) => basename(p)),
+    );
+    for (const name of await readdir(assets)) {
+      if (/^(chunk|extra-grammars)-[A-Z0-9]{8}\.js$/.test(name) && !emitted.has(name))
+        await rm(join(assets, name), { force: true });
+    }
+  }
 
   // Hugo now owns /playground/. Retire the previous generated entry point.
   await rm(join(output, "playground/index.html"), { force: true });

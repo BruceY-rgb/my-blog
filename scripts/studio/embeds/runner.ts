@@ -1,5 +1,10 @@
+import { checkProject, type ProjectFiles } from "../project-files.mjs";
+import { moduleGraph } from "./javascript-project";
+import { pythonConsole } from "./python-console.mjs";
+
 type Language = "python" | "javascript";
 type Assets = Record<string, Blob>;
+type Modules = ReturnType<typeof moduleGraph>;
 
 // Only fixed local assets are fetched, and only after Run. Immutable Blobs can
 // be shared with a fresh worker for each run without copying the whole runtime.
@@ -34,8 +39,19 @@ function workerMain() {
   self.onmessage = async ({ data, ports }) => {
     self.onmessage = null;
     const send = ports[0].postMessage.bind(ports[0]);
-    const { code, stdin, files }: { code: string; stdin: string; files?: Assets } =
-      data;
+    const {
+      code,
+      stdin,
+      files,
+      project,
+      modules,
+    }: {
+      code: string;
+      stdin: string;
+      files?: Assets;
+      project?: ProjectFiles;
+      modules?: Modules;
+    } = data;
     const limit = 24_000;
     let output = "";
     let truncated = false;
@@ -63,8 +79,8 @@ function workerMain() {
     // No nested workers or unsolicited messages to the runner frame.
     for (const key of ["Worker", "SharedWorker", "postMessage"])
       Object.defineProperty(self, key, { value: undefined });
+    const urls: string[] = [];
     try {
-      let result: unknown;
       if (files) {
         // The worker inherits connect-src 'none'. Serve Pyodide's WASM and
         // standard library entirely from memory, even on a cold first run.
@@ -86,15 +102,12 @@ function workerMain() {
         };
         py.setStdout(streams);
         py.setStderr(streams);
-        py.globals.set("__input_text", stdin);
-        py.runPython(
-          "import io, sys\nsys.stdin = io.StringIO(__input_text)\ndel __input_text",
-        );
+        const globals = py.toPy({ source: code, stdin, project });
         send(null);
         try {
-          result = await py.runPythonAsync(code, { filename: "main.py" });
+          await py.runPythonAsync(data.pythonConsole, { globals });
         } finally {
-          py.runPython("import sys\nsys.stdout.flush()\nsys.stderr.flush()");
+          globals.destroy();
           write(decoder.decode());
         }
       } else {
@@ -111,18 +124,48 @@ function workerMain() {
           debug: log,
           table: log,
         });
-        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         send(null);
-        result = await new AsyncFunction(code)();
+        if (modules) {
+          // Construct URLs in the worker's isolated origin. Its termination
+          // discards the entire module graph, including partially loaded files.
+          for (const { path, parts } of modules) {
+            const source = parts.map((part) =>
+              typeof part === "number" ? JSON.stringify(urls[part]) : part,
+            );
+            source.push("\n//# sourceURL=lab:///" + path);
+            urls.push(
+              URL.createObjectURL(new Blob(source, { type: "text/javascript" })),
+            );
+          }
+          await import(urls[urls.length - 1]);
+        } else {
+          const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+          const result = await new AsyncFunction(code)();
+          if (result !== undefined) write(format(result));
+        }
       }
-      if (result !== undefined) write(files ? String(result) : format(result));
       send({ output, error: false });
     } catch (error) {
       // Keep frames from the lesson and omit Pyodide's internal Python frames.
-      const message = String(error).replace(
-        /^[\s\S]*?(?=  File "main\.py", line )/,
-        "",
-      );
+      let message = String(error);
+      if (files) {
+        const first = message.indexOf(
+          '  File "' + (project?.entry || "main.py") + '", line ',
+        );
+        if (first >= 0) message = message.slice(first);
+        message = message.replaceAll('File "/project/', 'File "');
+      } else if (modules && error instanceof Error && error.stack) {
+        for (const [i, url] of urls.entries())
+          message = message.replaceAll(url, modules[i].path);
+        const trace = error.stack
+          .split("\n")
+          .filter((line) => line.includes("lab:///"));
+        if (trace.length) message += "\n" + trace.join("\n").replaceAll("lab:///", "");
+        else if (error instanceof SyntaxError) {
+          const location = modules.find((mod) => mod.syntaxAt)?.syntaxAt;
+          if (location) message += "\n    at " + location;
+        }
+      }
       if (output && !output.endsWith("\n")) write("\n");
       write(message);
       send({ output, error: true });
@@ -164,6 +207,7 @@ export function runCode(
   code: string,
   stdin: string,
   done: (output: string, error: boolean) => void,
+  project: ProjectFiles = {},
 ): () => void {
   const controller = new AbortController();
   const frame = document.createElement("iframe");
@@ -192,9 +236,19 @@ export function runCode(
   frame.hidden = true;
   frame.setAttribute("sandbox", "allow-scripts");
   frame.srcdoc = `<!doctype html>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; connect-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' ${language === "javascript" && project.entry ? "blob:" : ""}; worker-src blob:; connect-src 'none'">
     <script>(${frameMain.toString()})();<\/script>`;
   frame.onload = async () => {
+    let modules: Modules | undefined;
+    const { entry, files: sources } = project;
+    try {
+      checkProject({ language, entry, files: sources });
+      if (language === "javascript" && entry && sources)
+        modules = moduleGraph(entry, code, sources);
+    } catch (error) {
+      finish(error instanceof Error ? error.message : String(error), true);
+      return;
+    }
     try {
       const files =
         language === "python" ? await pythonAssets(controller.signal) : undefined;
@@ -206,7 +260,15 @@ export function runCode(
         type: "text/javascript",
       });
       frame.contentWindow!.postMessage(
-        { sourceCode, files, code, stdin: stdin.replace(/\r\n?/g, "\n") },
+        {
+          sourceCode,
+          files,
+          project: files && entry ? { entry, files: sources } : undefined,
+          modules,
+          pythonConsole: files ? pythonConsole : undefined,
+          code,
+          stdin: stdin.replace(/\r\n?/g, "\n"),
+        },
         "*",
         [channel.port2],
       );

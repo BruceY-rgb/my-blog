@@ -1,21 +1,22 @@
 import { useMemo, type ReactNode } from "react";
 import type { Language, LanguageSupport } from "@codemirror/language";
 import { classHighlighter, highlightCode } from "@lezer/highlight";
-import { languages } from "./editor";
+import { useGrammar } from "./editor";
 
 const parsers = new Map<string, Language["parser"] | undefined>();
-function parserFor(language: string) {
-  if (!Object.hasOwn(languages, language)) return;
+function useParser(language: string) {
+  const grammar = useGrammar(language);
+  if (!grammar) return;
   if (!parsers.has(language)) {
     // Some language packs resolve a separate copy of CodeMirror.
-    const ext = languages[language][2]() as LanguageSupport | Language | [];
+    const ext = grammar() as LanguageSupport | Language | [];
     const lang = "language" in ext ? ext.language : ext;
     parsers.set(language, "parser" in lang ? lang.parser : undefined);
   }
   return parsers.get(language);
 }
 
-function preview(code: string, language: string) {
+function preview(code: string, parser: Language["parser"] | undefined) {
   // Bound both the parser input and the number of React nodes per thumbnail.
   const lines: { number: number; text: string }[] = [];
   let number = 0;
@@ -26,7 +27,6 @@ function preview(code: string, language: string) {
     lines.push({ number, text: text.match(/^.{1,80}/su)![0] });
     if (lines.length === 4) break;
   }
-  const parser = parserFor(language);
   const tokens: ReactNode[][] = lines.map(() => []);
   if (parser && lines.length) {
     const source = lines.map((line) => line.text).join("\n");
@@ -58,7 +58,8 @@ function preview(code: string, language: string) {
 }
 
 export function SnippetPreview({ code, language }: { code: string; language: string }) {
-  const rows = useMemo(() => preview(code, language), [code, language]);
+  const parser = useParser(language);
+  const rows = useMemo(() => preview(code, parser), [code, parser]);
   return (
     <pre className="snippet-preview" aria-hidden="true">
       {rows}

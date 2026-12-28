@@ -1,4 +1,4 @@
-baseURL: http://127.0.0.1:1313/my-blog/
+baseURL: https://brucey-rgb.github.io/my-blog/
 title: BruceY
 defaultContentLanguage: zh
 hasCJKLanguage: true

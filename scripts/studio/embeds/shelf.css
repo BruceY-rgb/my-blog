@@ -118,10 +118,9 @@
 .shelf-row {
   display: grid;
   position: relative;
-  grid-template-columns: clamp(158px, 17vw, 220px) minmax(0, 1fr) minmax(
-      166px,
-      24%
-    ) 21px;
+  grid-template-columns:
+    clamp(158px, 17vw, 220px) minmax(0, 1fr) minmax(166px, 24%)
+    21px;
   align-items: center;
   gap: clamp(18px, 2.3vw, 34px);
   border-bottom: 1px solid var(--line);
@@ -190,6 +189,10 @@
 .shelf-meta span {
   color: var(--ink);
   font-weight: 520;
+  white-space: nowrap;
+}
+.shelf-meta small {
+  font-size: inherit;
   white-space: nowrap;
 }
 .shelf-meta .pending {
@@ -378,6 +381,9 @@
   .shelf-source,
   .shelf-meta code {
     font-size: 12px;
+  }
+  .shelf-meta {
+    gap: 7px;
   }
   .shelf-description p {
     font-size: 13px;

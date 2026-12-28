@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -207,6 +207,117 @@ test("adjacent handwritten input cannot be absorbed when removing the note", asy
   assert.equal(fs.readFileSync(file, "utf8"), source);
 });
 
+const project = {
+  ...example,
+  code: "from stats import total\nprint(total())",
+  entry: "main.py",
+  files: [{ path: "stats.py", code: "def total():\n    return 6\n" }],
+};
+
+test("多文件笔记保留所有文件、允许显式删除，旧版编辑器不能误删", async (t) => {
+  const { send, dir } = await fixture(t);
+  for (const files of [
+    null,
+    [null],
+    [{ path: "../x.py", code: "pass" }],
+    [{ path: "x.py", code: "\0" }],
+  ]) {
+    assert.equal((await send(save({ ...project, files }))).status, 400);
+  }
+  assert.equal(fs.existsSync(dir), false);
+  const source = {
+    ...project,
+    files: [...project.files, { path: "notes.py", code: "# {{< note >}}" }],
+  };
+  const { entry } = (await send(save(source))).data;
+  const file = path.join(dir, entry.id + ".md");
+  const raw = fs.readFileSync(file, "utf8");
+  assert.equal(
+    raw,
+    "# 前缀和\n\n" +
+      formatLab({ ...source, id: "main" }, { allowShortcodes: true }) +
+      "\n",
+  );
+  assert.deepEqual(entry.files, source.files);
+  assert.deepEqual((await send(list)).data.entries, [entry]);
+  assert.equal(
+    (await send(save({ ...example, id: entry.id }, entry.revision))).status,
+    409,
+  );
+  assert.equal(fs.readFileSync(file, "utf8"), raw);
+  const changed = await send(
+    save({ ...entry, code: "pass", files: [] }, entry.revision),
+  );
+  assert.equal(changed.status, 200, JSON.stringify(changed.data));
+  assert.deepEqual(changed.data.entry.files, []);
+  assert.match(fs.readFileSync(file, "utf8"), /lab=main file=main\.py/);
+});
+
+test("多文件文章只索引一个实验，修改辅助文件更新版本，保留 CRLF 和相邻内容", async (t) => {
+  const url = "/my-blog/2026/01/01/demo/";
+  const route = { file: "demo.md", article: "示例", date: "2026-01-01" };
+  const routes = new Map([[url, route]]);
+  const { send, posts } = await fixture(t, articleWriter(routes), () =>
+    listArticleLabs(routes),
+  );
+  fs.mkdirSync(posts, { recursive: true });
+  const file = path.join(posts, route.file);
+  const format = (value) => formatLab({ ...value, id: "sum" }).replaceAll("\n", "\r\n");
+  const prefix = "\uFEFF---\r\ntitle: 示例\r\n---\r\n\r\n## 求和\r\n\r\n";
+  const suffix = "\r\n\r\n~~~python\r\npass\r\n~~~\r\n";
+  const original = prefix + format(project) + suffix;
+  fs.writeFileSync(file, original);
+  const { body, experiments } = renderLabs(original, { route: url });
+  assert.equal(experiments.length, 1);
+  assert.equal(experiments[0].entry, project.entry);
+  assert.deepEqual(experiments[0].files, project.files);
+  assert.ok(body.includes(project.code) && body.endsWith(suffix));
+  assert.ok(!body.includes("def total") && !body.includes("file="));
+  const { key, revision } = experiments[0];
+  const write = (entry) => send({ action: "article", url, key, revision, entry });
+  assert.equal((await write(example)).status, 409);
+  for (const code of ["{{< test >}}", "\0"]) {
+    assert.equal(
+      (await write({ ...project, files: [{ path: "mod.py", code }] })).status,
+      400,
+    );
+  }
+  assert.equal(fs.readFileSync(file, "utf8"), original);
+  const updated = {
+    ...project,
+    entry: "src/run.py",
+    files: [{ path: "src/stats.py", code: "# ```\ndef total():\n    return 7" }],
+  };
+  const response = await write(updated);
+  assert.equal(response.status, 200, JSON.stringify(response.data));
+  assert.equal(fs.readFileSync(file, "utf8"), prefix + format(updated) + suffix);
+  const [row] = (await send({ action: "labs" })).data.entries;
+  assert.equal(row.entry, updated.entry);
+  assert.deepEqual(row.files, updated.files);
+  assert.equal(row.revision, response.data.revision);
+  const external = fs.readFileSync(file, "utf8").replace("return 7", "return 8");
+  fs.writeFileSync(file, external);
+  const stale = await send({
+    action: "article",
+    url,
+    ...response.data,
+    entry: updated,
+  });
+  assert.equal(stale.status, 409);
+  assert.equal(fs.readFileSync(file, "utf8"), external);
+});
+
+test("删除笔记不能把相邻的 file 围栏并入实验", async (t) => {
+  const { send, dir } = await fixture(t);
+  const { entry } = (await send(save({ ...project, stdin: "" }))).data;
+  const file = path.join(dir, entry.id + ".md");
+  const raw = fs.readFileSync(file, "utf8") + "\n~~~python file=other.py\npass\n~~~\n";
+  fs.writeFileSync(file, raw);
+  const [fresh] = (await send(list)).data.entries;
+  assert.equal((await send(save({ ...fresh, notes: "" }, fresh.revision))).status, 409);
+  assert.equal(fs.readFileSync(file, "utf8"), raw);
+});
+
 test("without an injected route resolver article writes are disabled", async (t) => {
   const { send } = await fixture(t, null);
   assert.equal((await send({ action: "article" })).status, 403);
@@ -283,7 +394,34 @@ test("article edits target only a verified source, rejecting stale, escaped or l
   assert.equal((await send(payload)).status, 409);
 });
 
-test("real article writer promotes the chosen fence and preserves unrelated edits", async (t) => {
+test("ordinary fences stay display-only even with a valid legacy write target", async (t) => {
+  const route = "/my-blog/2026/01/01/demo/";
+  const routes = new Map([[route, { file: "demo.md", experiments: [] }]]);
+  const { posts, send } = await fixture(t, articleWriter(routes));
+  fs.mkdirSync(posts, { recursive: true });
+  const file = path.join(posts, "demo.md");
+  const fence = "~~~js\nexport function Link() { return <a />; }\n~~~";
+  const source = "# 路由\n\n" + fence + "\n";
+  fs.writeFileSync(file, source);
+  assert.deepEqual(renderLabs(source, { route }), { body: source, experiments: [] });
+
+  // Simulate a tab opened before writeback was restricted to explicit labs.
+  const key = "block:0";
+  const revision = createHash("sha256")
+    .update(route + "\0" + key + "\0" + fence)
+    .digest("hex");
+  const result = await send({
+    action: "article",
+    url: route,
+    key,
+    revision,
+    entry: example,
+  });
+  assert.equal(result.status, 409);
+  assert.equal(fs.readFileSync(file, "utf8"), source);
+});
+
+test("writing an anonymous lab assigns an id and preserves unrelated edits", async (t) => {
   const route = "/my-blog/2026/01/01/测试/";
   const routes = new Map([
     [route, { file: "demo.md", article: "文章", date: "2026-01-01", experiments: [] }],
@@ -294,10 +432,12 @@ test("real article writer promotes the chosen fence and preserves unrelated edit
   fs.mkdirSync(posts, { recursive: true });
   const file = path.join(posts, "demo.md");
   const before = "---\ntitle: 文章\n---\n\n~~~python\nprint(0)\n~~~\n\n";
-  const source = before + "~~~python\nprint(1)\n~~~\n";
-  const { snippets: metadata, body } = renderLabs(source, { route });
-  assert.equal(body, source);
-  const { key, revision } = metadata[1];
+  const source = before + "~~~python lab\nprint(0)\n~~~\n";
+  const { experiments, body } = renderLabs(source, { route });
+  assert.ok(body.startsWith(before));
+  assert.equal(experiments.length, 1);
+  const { key, revision } = experiments[0];
+  assert.equal(key, "block:1");
   const request = {
     action: "article",
     url: encodeURI(route),

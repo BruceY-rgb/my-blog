@@ -80,7 +80,7 @@ sourcePath: Python/Chapter4.md
 - **左闭右开**：返回 `[start, end)` 区间
 
 **示例：**
-```python
+```python lab=slice-boundaries
 prompt = 'hello'
 prompt[0]     # 结果: 'h'
 prompt[-1]    # 结果: 'o'
@@ -118,6 +118,7 @@ prompt[1:10]  # 结果: 'ello'
 <aside class="admonition warning">
 必须是同类序列之间进行操作
 </aside>
+
 #### 序列的通用方法
 
 - `index()`
@@ -125,7 +126,7 @@ prompt[1:10]  # 结果: 'ello'
 
 > `my_tuple.index("green", 2):从索引2开始寻找`green`,返回`3`。找不到会报错 **ValueError**
 
-```python
+```python lab=sequence-methods
 # index() - 获取元素首次出现的索引，不存在报错
 my_list = ["apple", "banana", "cherry", "apple", "date"]
 my_list.index("banana")  # 1
@@ -141,11 +142,12 @@ my_tuple.count("purple") # 0
 <aside class="admonition warning">
 `find()`方法是字符串特有的方法
 </aside>
+
 #### 序列的内置函数
 
 **内置函数**：len(), max(), min(), sum(), sorted()
 
-```python
+```python lab=sequence-builtins
 # len() - 返回元素个数
 len([2,3,5,7])      # 4
 len('hello world')  # 11
@@ -236,7 +238,7 @@ matrix = [
 ### 3.4 修改列表元素
 
 #### 单个元素修改
-```python
+```python lab=update-item
 a = [1, 3, 5, 7, 11]
 a[0] = 2
 print(a)  # [2, 3, 5, 7, 11]
@@ -245,6 +247,7 @@ print(a)  # [2, 3, 5, 7, 11]
 <aside class="admonition warning">
 `id(a)`在修改前后不会发生变化，是直接在原有对象上修改对象内容
 </aside>
+
 #### 切片修改
 
 切片修改可以实现替换、插入和删除：
@@ -256,7 +259,7 @@ print(a)  # [2, 3, 5, 7, 11]
   - 所有切片的赋值原理都是先删除一个范围内的元素，然后在这个元素范围内进行追加
   - `numbers[1:1]= [100, 200]`是**在`numbers[1]`的位置进行插入而不是`numbers[1]`后面**
 
-```python
+```python lab=update-slice
 numbers = [10, 20, 30, 40, 50]
 
 # 替换
@@ -294,7 +297,8 @@ print(numbers)  # [10, 100, 200, 50]
   - 列表是可变对象
 - 它的效果等同于针对列表切片的尾部赋值`ls(len(ls):)=iterable`
 </aside>
-```python
+
+```python lab=append-and-extend
 # append() - 追加
 a = [6, 3, 5, 7, 1]
 a.append(13)
@@ -312,13 +316,15 @@ print(lst)  # [1, 2, 3, 4, 'a', 'b']
 `insert()` 灵活但时间复杂度高，使用频率不如 `append()`
 </aside>
 <aside class="admonition warning">
-```python
+
+```python lab=append-list
 a = [1,2,3,4]
 a.append([5,6])
 len(a) # 5
 print(a) # [1,2,3,4,[5,6]]
 ```
 </aside>
+
 #### 删（移除）
 
 | 方法 | 语法 | 功能 |
@@ -327,7 +333,7 @@ print(a) # [1,2,3,4,[5,6]]
 | `remove()` | `ls.remove(x)` | 移除列表中第一个值为 x 的元素 |
 | `clear()` | `ls.clear()` | 清空列表中的所有元素 |
 
-```python
+```python lab=pop-remove-clear
 # pop() - 弹出
 a = [2, 3, 5, 7, 11]
 print(a.pop())   # 11
@@ -348,7 +354,8 @@ print(a)  # []
 在使用remove方法的时候，如果**要删除的数据不在列表中**，则会**发生错误**
 </aside>
 <aside class="admonition example">
-```python
+
+```python lab=remove-while-iterating
 a = [1,2,3,3,5]
 for i in a:
     if i == 3:
@@ -359,7 +366,7 @@ print(a) # [1,2,3,5]
 
 - 结果没有删除全部的`3`是因为删掉第一个3之后第二个3会被跳过
 
-```python
+```python lab=remove-via-copy
 a = [1,2,3,3,5]
 for i in a[:]:
     if i==3:
@@ -372,6 +379,7 @@ print(a) # 1,2,5
 <aside class="admonition warning">
 - `del`关键词用于直接删除对象本身
 </aside>
+
 #### 改/排（变形）
 
 | 方法 | 语法 | 功能 |
@@ -381,7 +389,7 @@ print(a) # 1,2,5
 
 > `reverse`方法没有返回值
 
-```python
+```python lab=reverse-and-sort
 # reverse() - 反转
 a = [21, 3, 5, 7, 1]
 a.reverse()
@@ -399,13 +407,14 @@ print(a)  # [11, 10, 8, 5, 3, 2]
 - `sorted()` 是内置函数，返回新列表，不会修改原列表；
 - `list.sort()` 是列表方法，原地排序
 </aside>
+
 #### 复制
 
 | 方法 | 语法 | 功能 |
 |------|------|------|
 | `copy()` | `new_ls = ls.copy()` | 生成列表的一个浅拷贝 |
 
-```python
+```python lab=copy-identity
 original = [1, 2, 3]
 copied = original.copy()
 print(original is copied)  # False 说明不是同一个对象
@@ -415,7 +424,7 @@ print(original == copied) # True 值相等
 ![列表复制](/my-blog/2026/04/11/Python/Chapter4/image-7.png)
 
 !!! note "直接赋值、浅拷贝、深拷贝的差异"
-```python
+```python lab=shared-list
 # 直接赋值
 a = [1,2,3]
 b = a # b和a指向同一个列表
@@ -424,7 +433,7 @@ print(a) # [1,2,3,4]
 ```
 ![直接赋值](/my-blog/2026/04/11/Python/Chapter4/image-8.png)
 
-```python
+```python lab=shallow-copy
 a = [[1,2],[3,4]]
 b=a[:] # 浅拷贝(只是对第一层进行浅拷贝)
 b[0].append(5) # 修改嵌套列表会影响a
@@ -433,7 +442,7 @@ print(a) # [[1,2,5],[3,4]]
 
 ![浅拷贝](/my-blog/2026/04/11/Python/Chapter4/image-9.png)
 
-```python
+```python lab=deep-copy
 import copy
 a = [[1,2],[3,4]]
 b = copy.deepcopy(a)
@@ -569,7 +578,8 @@ nums = tuple([1, 2, 3])            # (1, 2, 3)
 ```
 
 <aside class="admonition warning">
-```python
+
+```python lab=single-item-tuple
 a = [0]
 type(a) # list
 a = (0)
@@ -654,12 +664,16 @@ for t in tokens:
 - 输入：`CHINA`
 - 输出：`EJKPC`
 
-```python
+```python lab=letter-shift
 table = [chr(i) for i in range(65, 91)]
 new_table = table[2:] + table[:2] 
 s = input()
 news = [new_table[table.index(i)] for i in s]
 print(''.join(news))
+```
+
+```text stdin
+CHINA
 ```
 
 #### 输出图形
@@ -975,7 +989,7 @@ s.clear() # 删除所有元素，剩下一个空集合
 
 **使用方法进行判断**
 
-```python
+```python lab=set-relations
 s1 = {2,3,9,4}
 s2 = {1,2,4,3,9,8}
 s1.issubset(s2) # True
@@ -1022,7 +1036,7 @@ B_Group = {"E001", "E003", "E004", "E006", "E008"}
 
 输出该公司有多少员工以及只参加一个组的员工
 
-```python
+```python lab=project-members
 A_Group = {"E001","E002","E003","E005"}
 B_Group = {"E001", "E003", "E004", "E006", "E008"}
 Total_Participation = A_Group | B_Group
@@ -1148,7 +1162,7 @@ print(len(res))
 Mon
 ```
 
-```python
+```python lab=weekday
 days = {
   1:"Mon",
   2:"Tue",
@@ -1160,6 +1174,10 @@ days = {
   }
 num = int(input())
 print(days[num])
+```
+
+```text stdin
+1
 ```
 
 国内普通快递费用一般按寄件目的地、寄件重量、是否加急等多种因素计费。
@@ -1186,7 +1204,7 @@ print(days[num])
 SN 1.5 Y
 ```
 
-```python
+```python lab=shipping-cost
 import math
 data = input().split()
 w = math.ceil(float(data[1])) # 向上取整
@@ -1197,6 +1215,10 @@ rate = {
 } # 构建费率字典 目的地:[首重价格，续重价格，加急费用字典]
 cost = rate[data[0]][0] + rate[data[0]][1] * (w-1) + rate[data[0]][2][data[2]]
 print(f"cost = {cost:.0f}RMB")
+```
+
+```text stdin
+SN 1.5 Y
 ```
 
 ### 尝试编写程序实现四则运算’
@@ -1224,7 +1246,7 @@ else:
 
 ### 编写一个程序，输入一行字符，求每个字符出现的次数
 
-```python
+```python lab=character-count
 s = input()
 d = {}
 for i in s:
@@ -1232,4 +1254,8 @@ for i in s:
 # item是(字符,次数)，拆成k,v
 for k, v in sorted(d.items(), key=lambda x: x[1], reverse=True):
     print(f"{k} : {v}")
+```
+
+```text stdin
+banana
 ```

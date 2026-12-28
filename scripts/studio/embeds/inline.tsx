@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Editor, normalize } from "./editor";
+import { normalize } from "./language-info";
+import { ProjectEditor, selectedFile } from "./project";
+import { sameProject } from "./records";
 import { runCode } from "./runner";
 import {
   canWrite,
@@ -21,6 +23,7 @@ type Props = {
   start: boolean;
   paint: (state: {
     value: Snippet;
+    active: string;
     open: boolean;
     running: boolean;
     dirty: boolean;
@@ -28,7 +31,7 @@ type Props = {
 };
 type Panel = "输出" | "输入" | "笔记";
 const equal = (a: Snippet, b: Snippet) =>
-  a.code === b.code && a.notes === b.notes && a.stdin === b.stdin;
+  sameProject(a, b) && a.code === b.code && a.notes === b.notes && a.stdin === b.stdin;
 
 function Inline({ host, data, title, lang, edit, run, start, paint }: Props) {
   const language = normalize(lang);
@@ -40,9 +43,12 @@ function Inline({ host, data, title, lang, edit, run, start, paint }: Props) {
   );
   const [value, setValue] = useState<Snippet>({
     code: data.code,
+    entry: data.entry,
+    files: data.files,
     stdin: data.stdin,
     notes: data.notes,
   });
+  const [selected, select] = useState("");
   const [saved, setSaved] = useState<Snippet>(value);
   const [open, setOpen] = useState(true);
   const [panel, setPanel] = useState<Panel>(
@@ -68,11 +74,17 @@ function Inline({ host, data, title, lang, edit, run, start, paint }: Props) {
     setPanel("输出");
     setRunning(true);
     setResult(null);
-    stop.current = runCode(language, value.code, value.stdin, (text, error) => {
-      stop.current = null;
-      setRunning(false);
-      setResult({ text: text || "运行完成，没有输出。", error });
-    });
+    stop.current = runCode(
+      language,
+      value.code,
+      value.stdin,
+      (text, error) => {
+        stop.current = null;
+        setRunning(false);
+        setResult({ text: text || "运行完成，没有输出。", error });
+      },
+      value,
+    );
   }
   function change(delta: Partial<Snippet>) {
     if (delta.notes === undefined) {
@@ -127,7 +139,13 @@ function Inline({ host, data, title, lang, edit, run, start, paint }: Props) {
   // Keep the article toolbar in place so focus and scroll position survive
   // the first dynamic import, subsequent runs, and collapse/expand cycles.
   useLayoutEffect(() => {
-    paint({ value, open, running, dirty });
+    paint({
+      value,
+      open,
+      running,
+      dirty,
+      active: selectedFile(value, open ? selected : "").code,
+    });
     edit.onclick = () => {
       if (open) stop.current?.();
       setOpen(!open);
@@ -179,12 +197,14 @@ function Inline({ host, data, title, lang, edit, run, start, paint }: Props) {
   const panels: Panel[] = runnable ? ["输出", "输入", "笔记"] : ["笔记", "输入"];
   return (
     <>
-      <Editor
-        initial={value.code}
+      <ProjectEditor
+        value={value}
         language={language}
-        wrap
         reading={!open}
-        onEdit={(code) => change({ code })}
+        inline
+        selected={selected}
+        select={select}
+        change={change}
       />
       {open && (
         <div className="snippet-bottom">

@@ -293,7 +293,7 @@ AI助手可以作为"可交互的参考工具"，帮助初学者理解代码逻�
 
 **简单的交互程序**：
 
-```python
+```python lab=name-greeting
 # 输入
 name = input("请输入名字：")
 
@@ -302,6 +302,10 @@ greeting = f"{name}，你好！欢迎学习Python！"
 
 # 输出
 print(greeting)
+```
+
+```text stdin
+李华
 ```
 
 ### 8.2 input()函数：实现输入
@@ -356,6 +360,7 @@ name = input("请输入名字：")
 命名应**见名知意**。避免使用x, temp等无意义名称。当面对复杂业务逻辑，不确定如何命名才能既规范又达意时，可利用AI助手获取符合工程惯例的建议。
 
 </aside>
+
 ### 8.4 print()函数：实现输出
 
 **函数工作机制**：
@@ -363,7 +368,7 @@ name = input("请输入名字：")
 - 默认格式：多参数间自动加空格，行末自动加换行符（\n）
 - 自定义格式：通过sep（分隔符）和end（结束符）调整
 
-```python
+```python lab=print-separator
 print("Hello", "World", sep=',', end='!')
 # 输出: Hello,World!
 ```
@@ -372,7 +377,7 @@ print("Hello", "World", sep=',', end='!')
 - 语法：字符串前加f，内部用{}嵌入变量或表达式
 - 优势：简洁、优雅、官方首选
 
-```python
+```python lab=formatted-greeting
 name = "李华"
 print(f"{name}你好，欢迎学习Python!")
 # 输出: 李华你好，欢迎学习Python!
@@ -392,12 +397,16 @@ print(f"{name}你好，欢迎学习Python!")
 - 输出：摄氏温度值 c
 
 **代码实现**：
-```python
+```python lab=fahrenheit-to-celsius
 # 温度转换器
 f = input("请输入华氏温度：")
 f = float(f)  # 将字符串转换为浮点数
 c = (f - 32) * 5 / 9
 print(f"对应的摄氏温度为：{c:.2f}度")
+```
+
+```text stdin
+60
 ```
 
 !!! example 运行示例
@@ -423,10 +432,11 @@ c = (f - 32) * 5 / 9
 ```
 
 </aside>
+
 ### 8.6 课堂练习
 
 **练习1：文字贺卡**
-```python
+```python lab=greeting-card
 # 提示用户输入收卡人的名字
 name = input("请输入收卡人姓名：")
 
@@ -448,8 +458,13 @@ print(f"""
 """)
 ```
 
+```text stdin
+小明
+生日快乐！
+```
+
 **练习2：文具店购物计算**
-```python
+```python lab=stationery-total
 # 提示用户输入铅笔的单价
 price = float(input("请输入铅笔的单价（单位：元）："))
 
@@ -461,6 +476,11 @@ total = price * quantity
 
 # 输出结果
 print(f"您本次消费总额为：{total} 元")
+```
+
+```text stdin
+2.5
+4
 ```
 
 ---

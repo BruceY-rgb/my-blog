@@ -112,7 +112,7 @@ Python 的整数类型在逻辑行为上与数学整数高度一致，支持任�
 | 八进制 | 0o 或 0O | 0-7 | 0o17 |
 | 十六进制 | 0x 或 0X | 0-9, a-f | 0x1FF |
 
-```python
+```python lab=number-bases
 # 进制转换函数
 bin(5)        # '0b101'
 oct(11)       # '0o13'
@@ -128,6 +128,7 @@ int('1d', 16)    # 29
 - 进制转换函数的数据类型是**str**
 - 转换以后得数据类型是 **int**
 </aside>
+
 ### 2.2 浮点数（float）
 
 在计算机科学中，Python 的浮点数与数学中的实数在概念上有显著差异：
@@ -144,7 +145,7 @@ int('1d', 16)    # 29
 
 > **注意**：e 的前后都不能空，e 的后面要整数
 
-```python
+```python lab=float-conversion
 float(10)      # 10.0
 float("3.14")  # 3.14
 ```
@@ -161,7 +162,8 @@ float("3.14")  # 3.14
 - 与整数不同，**浮点数存在范围限制，超出会产生溢出错误**
 - 不是所有的实数在计算机里都可以精确表达，会存在误差
 </aside>
-```python
+
+```python lab=floating-point-error
 # 浮点误差示例
 0.1 + 0.2  # 结果是 0.30000000000000004，不是 0.3
 ```
@@ -170,7 +172,7 @@ float("3.14")  # 3.14
 
 复数由实部（real）和虚部（imaginary）两部分组成，虚部用 j 表示。
 
-```python
+```python lab=complex-parts
 # 字面量
 2 + 3j
 8j
@@ -186,6 +188,7 @@ complex(1, 2)  # (1+2j)
 <aside class="admonition tip">
 `complex.real` 和 `complex.imag`返回的类型都是 **float**
 </aside>
+
 ### 2.4 布尔类型（bool）
 
 布尔类型只有两个值：**True** 和 **False**（请注意大小写）
@@ -193,7 +196,8 @@ complex(1, 2)  # (1+2j)
 <aside class="admonition tip">
 Python3 中，bool 是 int 的子类，**True 等价于 1、False 等价于 0**
 </aside>
-```python
+
+```python lab=boolean-arithmetic
 True + 1   # 2
 False + 1  # 1
 ```
@@ -231,7 +235,7 @@ False + 1  # 1
 
 ### 3.3 数学模块（math）
 
-```python
+```python lab=angle-in-radians
 import math
 
 # 常用函数
@@ -311,7 +315,7 @@ message = "你好 👋! Hello. こんにちは."
 
 ### 4.2 创建字符串
 
-```python
+```python lab=string-conversion
 # 字面量创建
 s1 = 'Hello World'
 s2 = "It's Python"
@@ -334,9 +338,13 @@ str([1, 2, 3]) # '[1, 2, 3]'
 - 功能：从标准输入读取用户输入的一个**字符串**
 - 返回值：输入的内容会赋值到一个变量
 
-```python
+```python lab=input-type
 a = input() 
 type(a) # <class 'str'>
+```
+
+```text stdin
+123
 ```
 
 !!! tip "同行输入多个值"
@@ -400,7 +408,7 @@ separator = "=" * 20  # "===================="
 
 ![alt text](/my-blog/2026/03/13/Python/Chapter2/image-3.png)
 
-```python
+```python lab=string-slicing
 text = 'Hello World'
 
 # 索引
@@ -436,7 +444,7 @@ text[::-1]   # 'dlroW olleH' (反转)
 
 #### 判断子串
 
-```python
+```python lab=substring-membership
 article = "Python is an excellent language for data science."
 
 if "data science" in article:
@@ -461,7 +469,7 @@ if "data science" in article:
 
 - 用 **一个字符或子串**将一个字符串分隔成若干字符串并以**列表形式返回**
 
-```python
+```python lab=split-name
 name  = 'John Johnson'
 a = name.split()
 print(a)
@@ -473,7 +481,7 @@ print(a)
 - `find()`方法
   - 在字符串中查找子串，返回**首次出现的位置索引**，如果找不到返回-1
 
-```python
+```python lab=find-substring
 s = 'This is a test.'
 
 s.find('is')        # 2 (首次出现位置)
@@ -488,9 +496,10 @@ s.find('ok')        # -1 (未找到)
 - `find()`找不到对应子串时返回-1
 - `index()`找不到对应子串时抛出异常
 </aside>
+
 #### 统计子串出现的次数
 
-```python
+```python lab=count-substring
 s = 'This is a test.'
 print(s.count('is')) # 2
 ```
@@ -501,7 +510,7 @@ print(s.count('is')) # 2
 - `upper()`:将字符串中**所有字母**变成大写字母
 - `lower()`:将字符串中**所有字母**变成小写字母
 
-```python
+```python lab=change-case
 name = "john johnson"
 
 name.title()   # "John Johnson" (每个单词首字母大写)
@@ -519,13 +528,14 @@ name.lower()   # "john johnson" (全部小写)
 HELLO
 ```
 </aside>
+
 #### 删除空格
 
 - `strip()`:去掉字符串左右两边的空格
 - `rstrip()`:去掉字符串右边的空格
 - `lstrip()`:去掉字符串左右两边的空格
 
-```python
+```python lab=strip-spaces
 s = "  Python  "
 
 s.strip()   # "Python" (删除两端空格)
@@ -538,7 +548,7 @@ s.rstrip()  # "  Python" (删除右端空格)
 - `replace()`:替换字符串中的子串
 - `translate()`:替换字符串中的单字符
 
-```python
+```python lab=translate-characters
 s = 'This is a test.'
 s.replace('is', 'eez')  # "Theez eez a test."
 
@@ -563,6 +573,7 @@ s.translate(table)  # "zyxdefgzyx"
 <aside class="admonition warning">
 `'123.islower()'`的结果是`False`
 </aside>
+
 #### 拆分与聚合
 
 - 拆分字符串：字符串的`split()`方法
@@ -571,7 +582,7 @@ s.translate(table)  # "zyxdefgzyx"
     - `sep`字符串(分隔符)，`maxsplit`整型(次数)
   - 返回值：列表类型
 
-```python
+```python lab=split-and-join
 # split() - 拆分
 name = 'John Johnson'
 name.split()           # ['John', 'Johnson']
@@ -636,7 +647,7 @@ path = r"C:\Users\Name"  # "C:\\Users\\Name"
 
 以 f 或 F 开头，允许嵌入变量、表达式
 
-```python
+```python lab=formatted-introduction
 name = "Alice"
 age = 18
 f"我叫{name}，今年{age}岁"  # "我叫Alice，今年18岁"
@@ -667,7 +678,7 @@ age = int(age)  # 转换为整数
 
 **语法**：`print(value1, value2, ..., sep=' ', end='\n')`
 
-```python
+```python lab=print-options
 # 基本输出
 print("Hello World")
 
@@ -681,7 +692,7 @@ print("第二行")  # "第一行 第二行"
 
 #### 输出格式控制
 
-```python
+```python lab=format-output
 # 需要输出的数据
 name = "Alice"
 age = 25
@@ -714,7 +725,7 @@ print(f"我的名字是 {name}，年龄是 {age} 岁，身高是 {height:.1f} cm
 
 ### 5.4 改造时长转换
 
-```python
+```python lab=duration-formatted
 total_seconds = int(input("请输入总秒数: "))
 
 hours = total_seconds // 3600
@@ -724,6 +735,10 @@ seconds = remaining_seconds % 60
 
 # 使用 f-string 格式化输出
 print(f"{total_seconds}秒相当于: {hours}小时{minutes}分{seconds}秒")
+```
+
+```text stdin
+3850
 ```
 
 **输出示例**：
@@ -736,7 +751,7 @@ print(f"{total_seconds}秒相当于: {hours}小时{minutes}分{seconds}秒")
 
 ## 6. 编码字符转换
 
-```python
+```python lab=unicode-conversion
 # 字符转 Unicode 码
 ord('A')   # 65
 ord('中')  # 20013

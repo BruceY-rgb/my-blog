@@ -53,6 +53,13 @@ const actions: Action[] = [
     perform: go(home + "playground/"),
   },
   {
+    id: "new-project",
+    name: "新建项目",
+    keywords: "project 多文件",
+    icon: <Icon name="code" />,
+    perform: go(home + "playground/?new=project"),
+  },
+  {
     id: "archive",
     name: "文章归档",
     keywords: "archive",
@@ -145,8 +152,15 @@ function Results() {
         ...notes.slice(0, limit).map((n) =>
           action({
             id: "library:" + n.id,
-            name: n.title || "未命名片段",
-            subtitle: [n.label, sources[n.kind], n.article].filter(Boolean).join(" · "),
+            name: n.title || (n.entry ? "未命名项目" : "未命名片段"),
+            subtitle: [
+              n.label,
+              n.files && n.files.length + 1 + " 个文件",
+              sources[n.kind],
+              n.article,
+            ]
+              .filter(Boolean)
+              .join(" · "),
             icon: <Icon name="code" />,
             perform: go(n.href),
           }),

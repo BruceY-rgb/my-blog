@@ -1,6 +1,9 @@
 import { formatLab, fenced } from "../lab-format.mjs";
+import { checkProject, type ProjectFiles } from "../project-files.mjs";
 export type Output = { text: string; error: boolean; elapsed: number };
-export type Entry = {
+// The entry point always lives in code. Keep the remaining files in Markdown order.
+export type Project = ProjectFiles;
+export type Entry = Project & {
   id: string;
   title: string;
   language: string;
@@ -12,6 +15,26 @@ export type Entry = {
   updated: number;
   result?: Output;
 };
+export function sameProject(a: Project, b: Project) {
+  const left = a.files ?? [];
+  const right = b.files ?? [];
+  return (
+    a.entry === b.entry &&
+    left.length === right.length &&
+    left.every(({ path, code }, i) => right[i].path === path && right[i].code === code)
+  );
+}
+export function snippetText(
+  item: Pick<Entry, "code" | "entry" | "files" | "notes" | "stdin">,
+) {
+  return [
+    item.notes,
+    item.entry,
+    item.code,
+    ...(item.files?.flatMap((file) => [file.path, file.code]) ?? []),
+    item.stdin,
+  ].join("\n");
+}
 // Bindings only belong to a local draft. They must not cross backup,
 // duplicate or Markdown export boundaries.
 export type Draft = Entry & {
@@ -23,6 +46,7 @@ export function detached({ repo, origin, ...entry }: Draft): Entry {
 }
 const prefix = "brucey.lab.entry.";
 function valid(row: Entry) {
+  checkProject(row);
   return (
     row &&
     typeof row.id === "string" &&
@@ -58,6 +82,8 @@ export function restore(file: string) {
       r.title,
       r.language,
       r.code,
+      r.entry,
+      r.files?.map(({ path, code }) => [path, code]),
       r.stdin,
       r.notes,
       r.source,
@@ -94,6 +120,7 @@ export function records(): Draft[] {
 }
 export function save(entry: Entry) {
   try {
+    checkProject(entry);
     localStorage.setItem(prefix + entry.id, JSON.stringify(entry));
     return true;
   } catch {
@@ -106,12 +133,14 @@ export function discard(id: string) {
 export function markdown(entry: Entry, output?: string) {
   return (
     [
-      "## " + (entry.title || "未命名片段"),
+      "## " + (entry.title || (entry.entry ? "未命名项目" : "未命名片段")),
       formatLab(
         {
           id: "snippet-" + entry.id.slice(0, 8),
           language: entry.language === "plaintext" ? "text" : entry.language,
           code: entry.code,
+          entry: entry.entry,
+          files: entry.files,
           stdin: entry.stdin,
           notes: entry.notes,
         },

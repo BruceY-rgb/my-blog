@@ -27,7 +27,7 @@ sourcePath: javascriptnote/functionandClosure.md
 
 最基本的函数定义方式是用`function`关键字：
 
-```js
+```js lab=function-calls
 // 定义一个函数：计算两个数的和
 // function 是关键字，add 是函数名，(a, b) 是参数列表
 function add(a, b) {
@@ -68,7 +68,7 @@ console.log(doNothing());
 
 箭头函数是`ES6`引入的一种更简洁的函数写法，用`=>`来定义
 
-```js
+```js lab=arrow-functions
 // 普通函数写法
 function add(a, b) {
     return a + b;
@@ -136,7 +136,7 @@ console.log(createArray(3, -1));
 
 有时候我们不知道调用者具体会传入多少个参数，用`...args`可以把所有 **多余的**参数手机成一个数组：
 
-```js
+```js lab=rest-parameters
 // ...nums把所有参数手机成一个数组
 const sum = (...nums) => {
     let total = 0;
@@ -171,7 +171,7 @@ printInfo("Bob", 78);
 
 也就是说：函数不仅能使用自己内部定义的变量，还能记住并使用定义它时所处环境中的变量
 
-```js
+```js lab=greeter
 const createGreeter = (greeting) => {
     // 返回一个内部函数
     // 这个内部函数记住了外部的greeting变量
@@ -228,7 +228,7 @@ console.log(counter2());
 
 闭包在刷算法题时有一个非常常见的用法：给数组排序时自定义排序规则
 
-```js
+```js lab=custom-sort
 let nums = [3, 1, 4, 1, 5, 9, 2, 6];
 
 // sort的参数是一个函数，这个函数定义排序规则
@@ -268,7 +268,7 @@ console.log(data);
 
 这个特点我们其实已经在用了：箭头函数赋值给变量、把函数作为参数传给`sort`，从函数中返回另一个函数，这些都是 **函数是一等公民**的体现
 
-```js
+```js lab=first-class-functions
 // 函数可以赋值给变量
 const greet = (name) => "你好，" + name;
 

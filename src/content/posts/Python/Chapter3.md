@@ -112,7 +112,7 @@ s += "world"        # s = "helloworld"
 
 **任务**：输入两个整数 a 和 b，并将两个数交换后输出
 
-```python
+```python lab=swap-values
 # Python 实现方式 - 使用多重赋值
 a = int(input())
 b = int(input())
@@ -120,11 +120,16 @@ a, b = b, a  # 仅需一行代码即可交换
 print(a, b)
 ```
 
+```text stdin
+3
+7
+```
+
 ### 2.4 例题：计算三角形面积
 
 **任务**：输入三角形的三边长度，求这个三角形的面积
 
-```python
+```python lab=triangle-area
 import math
 
 a = int(input())
@@ -136,6 +141,12 @@ area = math.sqrt(p * (p - a) * (p - b) * (p - c))
 
 print("三角形的边长:{:3d},{:3d}, {:3d}".format(a, b, c))
 print("三角形的面积:{:8.3f}".format(area))
+```
+
+```text stdin
+3
+4
+5
 ```
 
 ---
@@ -207,10 +218,14 @@ is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)
 - **and 运算符**：当第一个操作数为假时，第一个操作数的值就是表达式的结果，不计算第二个操作数
 - **or 运算符**：当第一个操作数为真时，第一个操作数的值就是表达式的结果，不计算第二个操作数
 
-```python
+```python lab=welcome-name
 # 示例：用户登入欢迎信息
 name = input("Enter your name: ") or "Guest"
 print(f"Welcome, {name}!")
+```
+
+```text stdin
+Alice
 ```
 
 <aside class="admonition warning">
@@ -325,7 +340,7 @@ else:
 
 ### 4.4 例题：分段函数
 
-```python
+```python lab=piecewise-function
 # 例：分段函数
 x = int(input())
 
@@ -339,6 +354,10 @@ else:
 print(f)
 ```
 
+```text stdin
+4
+```
+
 ### 4.5 课堂练习：计算阶梯水费
 
 **任务**：
@@ -346,7 +365,7 @@ print(f)
 - 超过后，y = 2.5x - 17.5
 - 输出结果小数部分保留 2 位
 
-```python
+```python lab=water-bill
 x = float(input())
 
 if x <= 15:
@@ -355,6 +374,10 @@ else:
     y = 2.5 * x - 17.5
 
 print(f"{y:.2f}")
+```
+
+```text stdin
+18
 ```
 
 ### 4.6 课后练习：求分段函数
@@ -368,7 +391,7 @@ x^2 - 1 & x > 1
 \end{cases}
 $$
 
-```python
+```python lab=piecewise-exponential
 import math
 
 x = float(input())
@@ -379,6 +402,10 @@ else:
     y = x ** 2 - 1
 
 print(f"{y:.2f}")
+```
+
+```text stdin
+1
 ```
 
 ### 4.7 嵌套的分支语句
@@ -459,13 +486,14 @@ while 条件:
 - 循环语句书写必须缩进
 - 在循环体内部，应该有改变循环条件的语句，以控制循环的次数，避免产生无限循环（死循环）
 </aside>
+
 ### 5.3 例：计算存款年数
 
 **任务**：某客户在银行中存入 1000 元人民币，年利率为 3%，假设该客户每年的利息都不取出，计算至少存几年本息合计达 1500 元。
 
 **本息计算公式**：$a = p(1 + r)^y$
 
-```python
+```python lab=savings-years
 p = 1000      # 本金
 r = 0.03      # 年利率
 a = 1500      # 目标本息
@@ -523,7 +551,7 @@ range(5, 0, -1)    # 5, 4, 3, 2, 1
 
 **任务**：从用户输入的字符串中提取出所有数字字符，按原顺序组成一个整数并输出。如果未找到任何数字，则给出友好提示。
 
-```python
+```python lab=extract-digits
 s = input()
 result = ""
 
@@ -538,11 +566,15 @@ else:
     print("未找到数字")
 ```
 
+```text stdin
+A12B34
+```
+
 ### 5.7 例：计算存款复利
 
 **任务**：某客户在银行中存入 1000 元，年利率为 3%，计算 10 年间每年年底账户的本息合计。
 
-```python
+```python lab=compound-interest
 p = 1000      # 本金
 r = 0.03      # 年利率
 
@@ -555,11 +587,15 @@ for year in range(1, 11):
 
 **任务**：输入行数 n，打印 n 行用星号组成的直角三角形。
 
-```python
+```python lab=star-triangle
 n = int(input())
 
 for i in range(1, n + 1):
     print("*" * i)
+```
+
+```text stdin
+5
 ```
 
 **输出示例**（n=5）：
@@ -586,7 +622,7 @@ for 变量_外 in 可迭代对象:    # 外层循环，控制整体轮次
 
 **任务**：一个机器人需要检查一个 5×5 的方形区域（坐标范围：0≤x<5, 0≤y<5），若某个坐标点满足 x + y ≤ 4，则认为该点是安全的。
 
-```python
+```python lab=grid-safety
 for x in range(5):
     for y in range(5):
         if x + y <= 4:
@@ -611,7 +647,7 @@ for x in range(5):
 
 ### 6.1 例：猜数游戏
 
-```python
+```python lab=guess-number
 import random
 
 secret = random.randint(1, 100)
@@ -636,6 +672,12 @@ while True:
         print("太小了")
     else:
         print("太大了")
+```
+
+```text stdin
+abc
+50
+q
 ```
 
 ---
@@ -685,7 +727,7 @@ else:
 
 **任务**：输入一个大于等于 2 的正整数，判断是否为素数。
 
-```python
+```python lab=prime-test
 num = int(input("请输入一个大于等于 2 的正整数: "))
 
 for i in range(2, int(num ** 0.5) + 1):
@@ -694,6 +736,10 @@ for i in range(2, int(num ** 0.5) + 1):
         break
 else:
     print(f"{num} 是素数")
+```
+
+```text stdin
+29
 ```
 
 <aside class="admonition tip">

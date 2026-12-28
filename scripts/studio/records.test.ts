@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
+import { parseLabs } from "./lab-markdown.mjs";
 import {
   discard,
   markdown,
@@ -93,4 +94,46 @@ test("Markdown 能保留嵌套围栏、输入、输出和来源", () => {
   expect(md).toContain("\n2\n");
   expect(md).toContain("\n3\n");
   expect(md).toContain(sample.source!);
+});
+
+const project = {
+  ...sample,
+  entry: "run.py",
+  code: "from tools.calc import total\nprint(total(input()))",
+  files: [
+    { path: "tools/__init__.py", code: "" },
+    {
+      path: "tools/calc.py",
+      code: "def total(s):\n    return sum(map(int, s.split()))",
+    },
+  ],
+  stdin: "1 2",
+};
+
+test("项目的备份和 Markdown 均保留自定义入口、子目录、空文件和运行输入", () => {
+  expect(restore(backup(project, project)).added).toBe(1);
+  const [draft] = records();
+  expect(draft.files).toEqual(project.files);
+  const [lab] = parseLabs(markdown(draft, draft.result?.text));
+  const { entry, code, files, stdin, notes } = project;
+  expect(lab).toMatchObject({ entry, code, files, stdin, notes });
+  expect(
+    restore(
+      backup(
+        { ...project, entry: "main.py" },
+        { ...project, files: [] },
+        { ...project, files: [{ path: "tools/calc.py", code: "pass" }] },
+        { ...project, files: [{ path: "tools/calc.py", code: "pass # new" }] },
+      ),
+    ).added,
+  ).toBe(4);
+});
+
+test("无效文件路径不能覆盖草稿，也不会导致备份仅部分导入", () => {
+  const invalid = { ...project, files: [{ path: "../outside.py", code: "pass" }] };
+  expect(() => restore(backup(sample, invalid))).toThrow();
+  expect(records()).toHaveLength(0);
+  expect(save(project)).toBe(true);
+  expect(save(invalid)).toBe(false);
+  expect(records()).toEqual([project]);
 });

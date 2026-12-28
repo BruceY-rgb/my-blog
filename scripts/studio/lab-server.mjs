@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { directory, current, writeAtomic, fail, conflict, utf8 } from "./lab-files.mjs";
 import { createServer } from "node:http";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { formatLab, parseLabs } from "./lab-markdown.mjs";
 
 const host = "127.0.0.1";
@@ -24,11 +25,20 @@ function text(value, limit, multiline = false) {
 }
 
 function fields(entry) {
-  return {
+  const data = {
     code: text(entry?.code, 512 * 1024, true),
     stdin: text(entry?.stdin, 128 * 1024, true),
     notes: text(entry?.notes, 128 * 1024, true),
   };
+  if (entry.entry !== undefined || entry.files !== undefined) {
+    if (!Array.isArray(entry.files)) fail(400, "请提供项目文件列表。");
+    data.entry = text(entry.entry, 160);
+    data.files = entry.files.map((file) => ({
+      path: text(file?.path, 160),
+      code: text(file?.code, 512 * 1024, true),
+    }));
+  }
+  return data;
 }
 
 // Standalone notebooks stay outside Hugo's mounts. They can contain a literal
@@ -88,6 +98,12 @@ function save(root, { entry, revision: expected }) {
   const language = text(entry.language, 40) || "text";
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_+#.-]{0,39}$/.test(language))
     fail(400, "语言名称无效。");
+  let markdown;
+  try {
+    markdown = formatLab({ id: "main", language, ...data }, standalone);
+  } catch (error) {
+    fail(400, error.message);
+  }
   const dir = directory(root, notebooks, true);
   const file = path.join(dir, id + ".md");
   const source = current(file)?.source ?? null;
@@ -95,11 +111,10 @@ function save(root, { entry, revision: expected }) {
     fail(409, conflict);
 
   const previous = source === null ? null : notebook(id, source);
+  if (previous?.block.files && data.files === undefined)
+    fail(409, "当前编辑器未提供项目文件，请刷新页面后重试。");
   const newline = previous?.newline ?? "\n";
-  const formatted = formatLab({ id: "main", language, ...data }, standalone).replaceAll(
-    "\n",
-    newline,
-  );
+  const formatted = markdown.replaceAll("\n", newline);
   // Preserve the BOM, extra prose, other blocks and trailing whitespace.
   const prefix = previous
     ? source
@@ -112,7 +127,7 @@ function save(root, { entry, revision: expected }) {
   if (
     parsed.block.start !== prefix.length ||
     parsed.block.end !== prefix.length + formatted.length ||
-    Object.keys(data).some((field) => parsed.entry[field] !== data[field])
+    !isDeepStrictEqual(fields(parsed.entry), data)
   )
     fail(409, "笔记与相邻内容无法区分，请调整 Markdown 分隔后重试。");
   writeAtomic(root, file, source, updated);

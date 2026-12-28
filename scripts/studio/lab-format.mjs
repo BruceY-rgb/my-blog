@@ -1,3 +1,5 @@
+import { checkProject, defaultEntry } from "./project-files.mjs";
+
 export const languageName = /^[a-zA-Z0-9][a-zA-Z0-9_+#.-]{0,39}$/;
 const labId = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
 
@@ -30,15 +32,29 @@ export function fenced(info, value) {
   return marker + info + "\n" + value + "\n" + marker;
 }
 
+/**
+ * @param {import("./project-files.mjs").ProjectFiles & {
+ *   language?: string, id: string, code: string, stdin?: string, notes?: string
+ * }} lab
+ * @param {{ allowShortcodes?: boolean }} [options]
+ */
 export function formatLab(
-  { language = "", id, code, stdin = "", notes = "" },
+  { language = "", id, code, stdin = "", notes = "", entry, files },
   options,
 ) {
   checkId(id);
   if (typeof language !== "string" || (language && !languageName.test(language)))
     throw new Error("无效的代码语言，请使用 python、js 等语言名。");
   for (const text of [code, stdin, notes]) checkText(text, options);
-  const parts = [fenced((language || "text") + " lab=" + id, code)];
+  checkProject({ language, entry, files });
+  let info = (language || "text") + " lab=" + id;
+  if (files && (!files.length || entry !== defaultEntry(language)))
+    info += " file=" + entry;
+  const parts = [fenced(info, code)];
+  for (const file of files ?? []) {
+    checkText(file.code, options);
+    parts.push(fenced(language + " file=" + file.path, file.code));
+  }
   if (stdin) parts.push(fenced("text stdin", stdin));
   if (notes) {
     const quoted = notes

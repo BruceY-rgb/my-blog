@@ -1,24 +1,26 @@
 import { languageInfo, normalize } from "./language-info";
-import type { Draft, Entry } from "./records";
-import type { ArticleLab, RepoEntry } from "./repository";
+import { sameProject, snippetText, type Draft, type Entry } from "./records";
+import type { ArticleLab, RepoEntry, Snippet } from "./repository";
 
-export type LibraryItem = Pick<
-  Entry,
-  "code" | "notes" | "stdin" | "article" | "source" | "title" | "language"
-> & {
-  kind: "article" | "repo" | "local";
-  id: string;
-  href: string;
-  label: string;
-  key?: string;
-  url?: string;
-  dirty?: boolean;
-};
+export type LibraryItem = Snippet &
+  Pick<Entry, "article" | "source" | "title" | "language"> & {
+    kind: "article" | "repo" | "local";
+    id: string;
+    href: string;
+    label: string;
+    key?: string;
+    url?: string;
+    dirty?: boolean;
+  };
+
+function sameSnippet(a: Snippet, b: Snippet) {
+  return (
+    a.code === b.code && a.notes === b.notes && a.stdin === b.stdin && sameProject(a, b)
+  );
+}
 
 export function sameContent(a: Entry, b: Entry) {
-  return (["title", "code", "notes", "stdin", "language"] as const).every(
-    (key) => a[key] === b[key],
-  );
+  return a.title === b.title && a.language === b.language && sameSnippet(a, b);
 }
 
 export function articleQuery(url: string, key: string) {
@@ -32,6 +34,8 @@ export function openArticle(lab: ArticleLab, drafts: Draft[]): Draft {
     lab;
   const file = {
     code,
+    entry: lab.entry,
+    files: lab.files?.map((file) => ({ ...file })),
     notes,
     stdin,
     title,
@@ -45,9 +49,7 @@ export function openArticle(lab: ArticleLab, drafts: Draft[]): Draft {
       d.origin.key === key &&
       d.origin.revision === revision &&
       !d.origin.dirty &&
-      d.code === code &&
-      d.notes === notes &&
-      d.stdin === stdin,
+      sameSnippet(d, lab),
   );
   return {
     ...file,
@@ -103,13 +105,7 @@ export function buildLibrary(
     }
     if (origin && !origin.dirty) {
       const saved = articleFiles.get(articleQuery(origin.url, origin.key));
-      if (
-        saved &&
-        draft.code === saved.code &&
-        draft.stdin === saved.stdin &&
-        draft.notes === saved.notes
-      )
-        continue;
+      if (saved && sameSnippet(draft, saved)) continue;
     }
     add({
       ...draft,
@@ -135,9 +131,8 @@ export function searchLibrary(items: LibraryItem[], text: string) {
       item.label,
       item.language,
       languageInfo[item.language]?.[1],
-      item.code,
-      item.notes,
-      item.stdin,
+      item.entry ? "项目 多文件 project" : "",
+      snippetText(item),
     ]
       .join("\n")
       .toLowerCase();

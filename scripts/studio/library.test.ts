@@ -3,6 +3,7 @@ import {
   articleQuery,
   buildLibrary,
   openArticle,
+  sameContent,
   searchLibrary,
 } from "./embeds/library-data";
 import { detached } from "./embeds/records";
@@ -78,4 +79,47 @@ test("打开原文不覆盖旧草稿，备份和复制剥离绑定", () => {
   const dirty = { ...clean, origin: { ...clean.origin!, dirty: true } };
   expect(openArticle(lab, [dirty]).id).not.toBe(clean.id);
   expect(detached(dirty)).not.toHaveProperty("origin");
+});
+
+test("实验库与命令面板可跨入口、模块路径和模块代码检索项目", () => {
+  const project = {
+    ...lab,
+    entry: "clock.py",
+    files: [{ path: "units/time.py", code: "seconds_per_day = 86400" }],
+  };
+  const note = {
+    ...file,
+    entry: "main.js",
+    files: [{ path: "utils/math.js", code: "export const answer = 42" }],
+  };
+  const rows = buildLibrary([project], [note], [], home);
+  expect(searchLibrary(rows, "CLOCK.py units/time 86400")).toEqual([rows[0]]);
+  expect(searchLibrary(rows, "main.js math.js ANSWER")).toEqual([rows[1]]);
+  expect(searchLibrary(rows, "多文件 Python")).toEqual([rows[0]]);
+  expect(searchLibrary(rows, "clock.py answer")).toEqual([]);
+});
+
+test("只改模块或入口也会保留独立草稿，打开原文不会沿用旧结果", () => {
+  const project = {
+    ...lab,
+    entry: "main.py",
+    files: [{ path: "time.py", code: "step = 60" }],
+  };
+  const clean = openArticle(project, []);
+  expect(clean.files).toEqual(project.files);
+  expect(clean.files![0]).not.toBe(project.files[0]);
+  expect(clean.entry).toBe(project.entry);
+  expect(openArticle(project, [clean]).id).toBe(clean.id);
+  for (const edited of [
+    { ...clean, entry: "clock.py" },
+    { ...clean, files: [{ path: "time.py", code: "step = 3600" }] },
+    { ...clean, files: [{ path: "unit.py", code: "step = 60" }] },
+    { ...clean, files: [] },
+  ]) {
+    expect(sameContent(clean, edited)).toBe(false);
+    expect(openArticle(project, [edited]).id).not.toBe(edited.id);
+    const rows = buildLibrary([project], [], [clean, edited], home);
+    expect(rows.map((row) => row.kind)).toEqual(["article", "local"]);
+    expect(rows[1].files).toEqual(edited.files);
+  }
 });

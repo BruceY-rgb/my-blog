@@ -1,0 +1,204 @@
+.project-templates a {
+  display: block;
+  padding: 10px 28px 10px 14px;
+  border-radius: 8px;
+}
+.project-templates a:hover {
+  background: var(--soft);
+}
+.project {
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+  min-height: 0;
+  min-width: 0;
+  font: 13px/1.45 var(--text);
+  background: var(--lab-bg);
+  color: var(--muted);
+}
+.project-bar,
+.project-tools,
+.project-tabs,
+.project-form,
+.project-bar button,
+.project-tree :is(button, summary) {
+  display: flex;
+  align-items: center;
+}
+.project-bar,
+.project-form {
+  border-block: 1px solid var(--line);
+  background: var(--paper);
+}
+.inline-host .project-bar,
+.project-form {
+  border-top: 0;
+}
+.project-bar > button,
+.project-tools button {
+  padding-inline: 10px;
+  height: 38px;
+  justify-content: center;
+}
+.project-bar > button,
+.project-tabs button {
+  border-right: 1px solid var(--line);
+}
+.project-tools {
+  border-left: 1px solid var(--line);
+}
+.project-bar button:is(:hover, [aria-expanded="true"], [aria-pressed="true"]),
+.project-form button:hover,
+.project-tree :is(summary, button):hover {
+  color: var(--ink);
+  background: var(--lab-bg);
+}
+.project-tools button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.project-tools button[aria-pressed="true"],
+.project-form button[type="submit"] {
+  color: var(--link);
+}
+.project-tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  position: relative;
+}
+.project-tabs button {
+  flex: none;
+  max-width: 100%;
+  padding: 0 13px;
+  height: 38px;
+  gap: 5px;
+}
+.project-tabs button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--hot);
+  font-weight: 550;
+}
+.project :is(button, summary) span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.project svg {
+  flex: none;
+}
+.project-tabs svg {
+  color: var(--link);
+  width: 12px;
+}
+.project-body {
+  display: flex;
+  flex: auto;
+  min-height: 0;
+}
+.project-body .lab-editor {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+.inline-host .project-body .lab-editor {
+  background: var(--codebg);
+}
+.editing .project-body .cm-scroller {
+  min-height: 172px;
+}
+.project-tree {
+  flex: none;
+  width: clamp(145px, 24%, 215px);
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  background: var(--paper);
+  padding: 8px 6px;
+}
+.inline-host .project-tree {
+  max-height: min(52vh, 430px);
+}
+.project-tree details {
+  margin: 0;
+}
+.project-tree summary {
+  cursor: pointer;
+  list-style: none;
+}
+.project-tree summary::-webkit-details-marker {
+  display: none;
+}
+.project-tree details:not([open]) summary {
+  color: var(--link);
+}
+.project-tree details > div {
+  margin-left: 14px;
+  border-left: 1px solid var(--line);
+  padding-left: 4px;
+}
+.project-tree :is(summary, button) {
+  width: 100%;
+  min-width: 85px;
+  height: 32px;
+  gap: 7px;
+  padding: 0 7px;
+  border-radius: 5px;
+}
+.project-tree button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--soft);
+}
+.project-tree button[aria-pressed="true"] svg {
+  color: var(--link);
+}
+.project-form {
+  gap: 8px 14px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+.project-form input,
+.project-form > span {
+  min-width: 100px;
+  flex: 1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.project-form input {
+  padding: 6px;
+  font: 13px/1.45 var(--mono);
+  background: var(--lab-bg);
+  border-radius: 5px;
+}
+.project-form :is(small, [role="alert"]) {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.project-form [role="alert"] {
+  color: var(--link);
+}
+.project[data-compact="true"] .project-body {
+  flex-direction: column;
+}
+.project[data-compact="true"] .project-tree {
+  width: 100%;
+  max-height: 132px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.project[data-compact="true"] .project-bar button {
+  padding-inline: 8px;
+  height: 41px;
+}
+@media (max-width: 520px) {
+  .lab-commands .project-templates {
+    right: 32px;
+  }
+  .lab-mast:has(.lab-menu + .lab-menu) {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .lab-commands:has(.lab-menu + .lab-menu) {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+}

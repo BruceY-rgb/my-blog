@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import matter from "gray-matter";
 import { parse } from "parse5";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { createIndex, match } from "../../studio/assets/search.js";
 import { routeFor } from "./content.mjs";
-import { parseLabs } from "./lab-markdown.mjs";
+import { parseLabs, labContents } from "./lab-markdown.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const source = resolve(root, "src/content/posts");
@@ -37,7 +38,8 @@ const valid = XMLValidator.validate(rss);
 if (valid !== true) throw new Error(`RSS 格式错误：${valid.err.msg}`);
 const { channel } = new XMLParser({ parseTagValue: false }).parse(rss).rss;
 const home = new URL(channel.link);
-if (home.pathname !== "/my-blog/") errors.add(`RSS 站点路径异常：${home.href}`);
+if (home.href !== "https://brucey-rgb.github.io/my-blog/")
+  errors.add(`RSS 站点地址异常：${home.href}`);
 
 const posts = new Map();
 for (const file of readdirSync(source, { recursive: true })) {
@@ -87,8 +89,9 @@ const labFields = [
   "anchor",
 ];
 for (const entry of catalogLabs) {
+  const project = typeof entry.entry === "string" && Array.isArray(entry.files);
   if (
-    Object.keys(entry).length !== labFields.length ||
+    Object.keys(entry).length !== labFields.length + (project ? 2 : 0) ||
     labFields.some((k) => typeof entry[k] !== "string") ||
     !entry.url?.startsWith(home.pathname) ||
     !entry.title ||
@@ -240,6 +243,14 @@ function checkPage(path, post) {
   }
   const nodes = [...elements(parse(read(resolve(output, file))))];
   if (!path) checkCatalog(nodes);
+  if ((post && !post.draft) || ["", "about/", "playground/"].includes(path)) {
+    const canonical = nodes.find(
+      (node) => node.tagName === "link" && attr(node, "rel") === "canonical",
+    );
+    const url = canonical && new URL(attr(canonical, "href"), home);
+    if (!url || url.origin !== home.origin || internalPath(url.href) !== path)
+      errors.add(file + " 规范链接与发布地址不符");
+  }
   if (redirects.includes(path)) {
     const refresh = nodes.find(
       (n) => attr(n, "http-equiv")?.toLowerCase() === "refresh",
@@ -269,6 +280,14 @@ function checkPage(path, post) {
     }
   }
   if (!post) return;
+  if (
+    nodes.some(
+      (n) =>
+        ["script", "link"].includes(n.tagName) &&
+        /\/embed\/(?:assets|python)\//.test(attr(n, "src") || attr(n, "href") || ""),
+    )
+  )
+    errors.add(post.file + " 正文首屏不应预加载实验室资源");
   const title = nodes.find(
     (n) => n.tagName === "h1" && attr(n, "class")?.split(/\s+/).includes("posttitle"),
   );
@@ -308,22 +327,25 @@ function checkPage(path, post) {
       const pre = next && [...elements(next)].find((n) => n.tagName === "pre");
       const id = path + "#" + (marker && attr(marker, "id"));
       const row = labsByAnchor.get(id);
+      const contents = labContents(lab);
       if (
         !row ||
         row.article !== post.title ||
         row.language !== lab.language ||
         (lab.id && row.key !== "lab:" + lab.id) ||
         !entries[i] ||
-        Object.keys(entries[i]).some((k) => row[k] !== entries[i][k])
+        row.entry !== lab.entry ||
+        !isDeepStrictEqual(row.files, contents.files) ||
+        Object.keys(entries[i]).some((k) => !isDeepStrictEqual(row[k], entries[i][k]))
       )
         errors.add("实验索引与文章不符 " + id);
       labsByAnchor.delete(id);
       if (
         !pre ||
-        text(pre).trim() !== lab.code.replaceAll("\r\n", "\n").trim() ||
+        text(pre).trim() !== contents.code.trim() ||
         !entries[i] ||
-        ["code", "stdin", "notes"].some(
-          (k) => entries[i][k] !== lab[k].replaceAll("\r\n", "\n"),
+        Object.keys(contents).some(
+          (k) => !isDeepStrictEqual(entries[i][k], contents[k]),
         )
       )
         errors.add(post.file + " 实验内容不符 " + (lab.id || i));
