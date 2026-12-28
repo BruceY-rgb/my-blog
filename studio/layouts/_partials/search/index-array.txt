@@ -1,0 +1,17 @@
+{{- /* Based on OINK v1.9.2 search/index-array.txt (Apache-2.0).
+       Hugo 0.170 renders this partial in an HTML context. Emit serialized
+       records verbatim into the standalone JSON resource on both versions. */ -}}
+{{- $separator := "" -}}
+[
+{{- range .pages -}}
+  {{- with $.rows.Get .Path -}}
+    {{- if eq $.part "body" -}}
+      {{- if not .moveBody }}{{ continue }}{{ end -}}
+      {{- $separator }}{"body":{{ .body | safeHTML }},"ref":{{ .ref | safeHTML }}}
+    {{- else -}}
+      {{- $separator }}{{ .prefix | safeHTML }}{{ if and (eq $.part "all") .body }}"body":{{ .body | safeHTML }},{{ end }}{{ .tail | safeHTML }}
+    {{- end -}}
+    {{- $separator = "," -}}
+  {{- end -}}
+{{- end -}}]
+{{- "" -}}

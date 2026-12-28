@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 300" aria-hidden="true" fill="none" stroke="#14366e">
+<rect width="540" height="300" fill="#a8cbfa" stroke="none"/>
+<g transform="translate(27 15) scale(.9)">
+<g stroke-width="2.8" stroke-linejoin="round">
+<g transform="translate(122 127) skewY(-8)">
+<rect y="8" x="4" width="224" height="131" rx="10" fill="#14366e"/>
+<rect width="224" height="131" rx="10" fill="#447ae6"/>
+<path d="M0 28h224"/>
+<circle r="3" fill="#14366e" stroke="none" cx="15" cy="15"/>
+<circle r="3" fill="#14366e" stroke="none" cx="26" cy="15"/>
+<circle r="3" fill="#14366e" stroke="none" cx="37" cy="15"/>
+</g>
+<g transform="translate(147 83) skewY(-8)">
+<rect y="8" x="4" width="224" height="131" rx="10" fill="#14366e"/>
+<rect width="224" height="131" rx="10" fill="#80acfa"/>
+<path d="M0 28h224"/>
+<circle r="3" fill="#14366e" stroke="none" cx="15" cy="15"/>
+<circle r="3" fill="#14366e" stroke="none" cx="26" cy="15"/>
+<circle r="3" fill="#14366e" stroke="none" cx="37" cy="15"/>
+</g>
+<g transform="translate(172 39) skewY(-8)">
+<rect y="8" x="4" width="224" height="131" rx="10" fill="#14366e"/>
+<rect width="224" height="131" rx="10" fill="#fbfbf5"/>
+<path d="M0 28h224"/>
+<circle r="3" fill="#14366e" stroke="none" cx="15" cy="15"/>
+<circle r="3" fill="#14366e" stroke="none" cx="26" cy="15"/>
+<circle r="3" fill="#14366e" stroke="none" cx="37" cy="15"/>
+<path d="M24 62h123M24 82h72M24 102h47" stroke-width="7" stroke-linecap="round" />
+</g>
+<g transform="translate(317 108) rotate(-13)">
+<path d="M5 5v108L32 87l18 38 23-13-21-36h36Z" fill="#14366e"/>
+<path d="M0 0v108L27 82l18 38 23-13-21-36h36Z" fill="#427bf5"/>
+</g>
+</g>
+</g>
+</svg>

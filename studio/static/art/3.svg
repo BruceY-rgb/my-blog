@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 300" aria-hidden="true" fill="none" stroke="#352b66">
+<rect width="540" height="300" fill="#c4beef" stroke="none"/>
+<g transform="translate(27 15) scale(.9)">
+<g transform="translate(270 150) rotate(-26)">
+<ellipse cy="-91" rx="130" ry="41" stroke-width="2.5" fill="#f0ecff"/>
+<ellipse cy="-78" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="-65" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="-52" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="-39" rx="130" ry="41" stroke-width="2.5" fill="#f0ecff"/>
+<ellipse cy="-26" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="-13" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="0" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="13" rx="130" ry="41" stroke-width="2.5" fill="#f0ecff"/>
+<ellipse cy="26" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="39" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="52" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="65" rx="130" ry="41" stroke-width="2.5" fill="#f0ecff"/>
+<ellipse cy="78" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="91" rx="130" ry="41" stroke-width="2.5" fill="#c4beef"/>
+<ellipse cy="91" rx="75" ry="23" fill="#352b66"/>
+</g>
+</g>
+</svg>

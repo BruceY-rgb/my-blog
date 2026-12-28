@@ -1,0 +1,60 @@
+{{- $mode := .view -}}
+{{- $posts := partialCached "studio/catalog.html" .page -}}
+{{- $search := partialCached "search/index-resources.html" .page site.BaseURL site.Language.Lang site.Version.Name site.Role.Name -}}
+{{- $home := eq $mode "home" -}}
+<script type="application/json" id="catalog" data-index="{{ with $search.index }}{{ .RelPermalink }}{{ end }}"
+        data-body="{{ with $search.body }}{{ .RelPermalink }}{{ end }}" data-size="{{ site.Params.ui.blog_index_size }}">{{ $posts | jsonify | safeJS }}</script>
+<section class="{{ if $home }}hero{{ else }}archivehead{{ end }}">
+  {{ if $home }}
+    <h1 class="mast" aria-label="BruceY">
+      <span class="word">BruceY<em>.</em></span>
+      <button class="cat" aria-label="随机读一篇" title="随机读一篇">{{ partial "studio/cat.html" . }}</button>
+    </h1>
+  {{ else }}
+    <div class="title">
+      <h1>{{ if eq $mode "marks" }}Saved{{ else if eq $mode "search" }}Search{{ else }}Archive{{ end }}</h1>
+      <p class="sub" id="archiveMeta">{{ if eq $mode "archive" }}文章归档　/　{{ len $posts }} 篇{{ end }}</p>
+    </div>
+  {{ end }}
+  <div class="search" role="search">
+    {{ partial "studio/icon.html" "search" }}
+    <button id="scope" hidden title="移除专题"><span></span>{{ partial "studio/icon.html" "close" }}</button>
+    <input type="search" spellcheck="false" placeholder="搜索文章、主题或代码" id="q" aria-label="搜索文章、主题或代码" autocomplete="off">
+    <button id="clearQ" hidden aria-label="清除搜索">{{ partial "studio/icon.html" "close" }}</button>
+    <button id="key" title="聚焦搜索" aria-label="聚焦搜索"><kbd>⌘ K</kbd></button>
+  </div>
+</section>
+<div class="rack">
+  <div class="tags" id="cats"></div>
+  <div class="modes" id="modes">
+    <button class="mode" data-view="grid" title="封面视图" aria-label="封面视图">{{ partial "studio/icon.html" "grid" }}</button>
+    <button class="mode" data-view="list" title="列表视图" aria-label="列表视图">{{ partial "studio/icon.html" "list" }}</button>
+  </div>
+</div>
+<template id="card">{{ with index $posts 0 }}{{ partial "studio/card.html" (dict "kind" "row" "post" .) }}{{ end }}</template>
+<template id="recent">
+  <div class="strip"><h2>最近更新</h2><a href="{{ "archives/" | relURL }}">全部 {{ len $posts }} 篇　↗</a></div>
+</template>
+<div id="results">
+  {{ if $home }}
+    <section class="layout" aria-label="精选文章">
+      {{ range sort (where $posts "featured" "gt" 0) "featured" }}
+        {{ partial "studio/card.html" (dict "kind" "tile" "post" .) }}
+      {{ end }}
+    </section>
+    <div class="strip"><h2>最近更新</h2><a href="{{ "archives/" | relURL }}">全部 {{ len $posts }} 篇　↗</a></div>
+    <section class="list">
+      {{ range first 7 $posts }}{{ partial "studio/card.html" (dict "kind" "row" "post" .) }}{{ end }}
+    </section>
+  {{ else if ne $mode "marks" }}
+    {{ range (site.GetPage "/blog").RegularPagesRecursive.GroupByDate "2006.01" }}
+      <h2 class="groupLabel">{{ if hasPrefix .Key "1970" }}日期待补{{ else }}{{ (index .Pages 0).Date.Format "2006 年 1 月" }}{{ end }}</h2>
+      <section class="list">
+        {{ range .Pages }}
+          {{ $entry := index (where $posts "url" .RelPermalink) 0 }}
+          {{ partial "studio/card.html" (dict "kind" "row" "post" $entry) }}
+        {{ end }}
+      </section>
+    {{ end }}
+  {{ end }}
+</div>

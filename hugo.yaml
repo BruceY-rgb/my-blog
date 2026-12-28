@@ -1,0 +1,62 @@
+baseURL: http://127.0.0.1:1313/my-blog/
+title: BruceY
+defaultContentLanguage: zh
+hasCJKLanguage: true
+timeZone: Asia/Shanghai
+disablePathToLower: true
+publishDir: .hugo-studio/public
+resourceDir: .hugo-studio/resources
+enableRobotsTXT: true
+languages:
+  zh:
+    label: 简体中文
+    locale: zh-CN
+    weight: 1
+module:
+  proxy: https://proxy.golang.org,direct
+  imports:
+    - path: github.com/pgsty/oink
+  mounts:
+    - { source: studio/layouts, target: layouts }
+    - { source: studio/assets, target: assets }
+    - { source: studio/static, target: static }
+    - { source: studio/content, target: content }
+    - { source: .hugo-studio/content, target: content }
+    - { source: .hugo-studio/static, target: static }
+    - { source: source/img, target: static/img }
+params:
+  author: { name: BruceY }
+  github: https://github.com/BruceY-rgb
+  offline_search: true
+  offline_search_index: content
+  offline_search_on_serve: true
+  ui:
+    preset: paper
+    dark_mode: true
+    blog_index: table
+    blog_index_size: 12
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+    parser:
+      attribute:
+        block: true
+      wrapStandAloneImageWithinParagraph: false
+  tableOfContents:
+    startLevel: 1
+    endLevel: 3
+  highlight:
+    noClasses: false
+outputs:
+  home: [HTML, RSS]
+  page: [HTML]
+  section: [HTML, RSS]
+  taxonomy: [HTML]
+  term: [HTML]
+outputFormats:
+  RSS:
+    baseName: rss
+taxonomies:
+  tag: tags
+  category: categories

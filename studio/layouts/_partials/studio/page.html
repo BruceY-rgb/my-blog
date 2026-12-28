@@ -1,0 +1,56 @@
+{{- $view := .view -}}
+{{- $listing := in (slice "home" "archive" "marks" "search") $view -}}
+{{- with .page -}}
+{{- .Store.Set "tdOutputFormat" "html" -}}
+<!doctype html>
+<html lang="{{ partial "language-tag.html" . }}" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  {{ hugo.Generator }}
+  <title>{{ if .IsHome }}技术笔记{{ else }}{{ .Title }}{{ end }} · {{ site.Title }}</title>
+  {{ with partial "page-description.html" . }}<meta name="description" content="{{ . | truncate 160 }}">{{ end }}
+  {{ partial "seo-alternates.html" . }}
+  {{ if eq $view "read" }}{{ partial "schema.html" . }}{{ end }}
+  {{ if or hugo.IsServer (in (slice "marks" "search" "missing") $view) }}<meta name="robots" content="noindex">{{ end }}
+  <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ "rss.xml" | relURL }}">
+  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
+  <link rel="preload" as="font" href="{{ "fonts/bricolage.woff2" | relURL }}" type="font/woff2" crossorigin>
+  <script>
+    try {
+      if (localStorage.getItem("brucey.studio.dark") === "true") {
+        document.documentElement.classList.add("night")
+        document.documentElement.dataset.bsTheme = "dark"
+      }
+    } catch {}
+  </script>
+  {{- $styles := slice (resources.Get "css/td/chroma/light.css") (resources.Get "css/td/chroma/dark.css") (resources.Get "studio.css") -}}
+  {{- $css := $styles | resources.Concat "styles/studio.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+  {{- $js := resources.Get "studio.js" | js.Build (dict "targetPath" "scripts/studio.js" "minify" hugo.IsProduction) | fingerprint }}
+  <script defer src="{{ $js.RelPermalink }}"></script>
+</head>
+<body data-view="{{ $view }}" data-home="{{ site.Home.RelPermalink }}">
+  {{ partialCached "studio/icons.html" . }}
+  <a class="skip" href="#page">跳至正文</a>
+  {{ partial "studio/header.html" $view }}
+  <main id="page" tabindex="-1" class="shell{{ if in (slice "marks" "archive" "search" "term" "taxonomy") $view }} slim{{ end }}">
+    {{ if $listing }}
+      {{ partial "studio/listing.html" (dict "page" . "view" $view) }}
+    {{ else }}
+      {{ partial (printf "studio/%s.html" $view) . }}
+    {{ end }}
+  </main>
+  <footer class="shell">
+    <span>© {{ now.Year }} {{ site.Title }}</span>
+    <div>
+      <a href="{{ "tags/" | relURL }}">标签</a>
+      <a href="{{ site.Params.github }}" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="{{ "rss.xml" | relURL }}">RSS ↗</a>
+    </div>
+  </footer>
+  <div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
+{{- end -}}

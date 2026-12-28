@@ -5,6 +5,9 @@
   "type": "module",
   "description": "BruceY's AstroPaper-based personal blog",
   "scripts": {
+    "studio": "node scripts/studio/cli.mjs serve",
+    "studio:build": "node scripts/studio/cli.mjs build",
+    "studio:check": "node scripts/studio/cli.mjs build && node scripts/studio/check.mjs",
     "dev": "bun run migrate:content && ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "migrate:content": "bun scripts/migrate-hexo-content.mjs",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
@@ -33,6 +36,9 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
+    "fast-xml-parser": "5.11.0",
+    "parse5": "7.3.0",
     "prettier": "3.9.3",
     "prettier-plugin-astro": "0.14.1",
     "typescript": "^6.0.3"

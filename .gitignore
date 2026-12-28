@@ -137,3 +137,7 @@ dist/
 astro-public/
 
 .main.py
+
+# Local Hugo preview, generated bundles and build cache
+/.hugo-studio/
+.hugo_build.lock

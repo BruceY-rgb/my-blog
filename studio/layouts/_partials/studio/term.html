@@ -1,0 +1,9 @@
+{{ $posts := partialCached "studio/catalog.html" . }}
+<div class="strip"><h1 class="heading">{{ .Title }}</h1><a href="{{ .Parent.RelPermalink }}">返回{{ if eq .Data.Plural "tags" }}标签{{ else }}分类{{ end }}</a></div>
+<section class="list">
+  {{ range .Pages.ByDate.Reverse }}
+    {{ with index (where $posts "url" .RelPermalink) 0 }}
+      {{ partial "studio/card.html" (dict "kind" "row" "post" .) }}
+    {{ end }}
+  {{ end }}
+</section>
