@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readFileSync, watch, writeFileSync } from "node:
 import { dirname, join, resolve } from "node:path";
 import { prepareContent } from "./content.mjs";
 import { prepareEmbeds } from "./embed.mjs";
+import { startLabServer } from "./lab-server.mjs";
+import { articleWriter } from "./lab-article.mjs";
 
 process.chdir(resolve(import.meta.dirname, "../.."));
 const serve = process.argv[2] === "serve";
@@ -16,8 +18,11 @@ function writeChanged(file, data) {
   writeFileSync(file, data);
 }
 
+const routes = new Map();
 async function updatePosts() {
-  const { published, images } = await prepareContent();
+  const { published, images, articles } = await prepareContent();
+  routes.clear();
+  for (const [url, file] of articles) routes.set(url, file);
   const removed = JSON.parse(readFileSync("src/data/legacy-redirects.json", "utf8"));
   const aliases = ["posts/", "blog/", ...removed.map(({ from }) => from + "/")];
   for (let i = 1; i <= Math.ceil(published / 10); i++) aliases.push("page/" + i + "/");
@@ -73,6 +78,13 @@ for (const [section, terms] of Object.entries(termPaths)) {
 await updatePosts();
 await prepareEmbeds();
 const host = "127.0.0.1";
+const api = serve
+  ? await startLabServer({
+      root: process.cwd(),
+      origin: "http://" + host + ":" + port,
+      replaceInArticle: articleWriter(routes),
+    })
+  : null;
 const args = serve
   ? [
       "server",
@@ -84,9 +96,14 @@ const args = serve
       "http://" + host + ":" + port + "/my-blog/",
       "--disableFastRender",
       "--renderToMemory",
+      // Rebuild on disk edits, but never reload other open, unsaved editors.
+      "--disableLiveReload",
     ]
   : ["--cleanDestinationDir"];
-const child = spawn(process.env.HUGO_BIN || "hugo", args, { stdio: "inherit" });
+const child = spawn(process.env.HUGO_BIN || "hugo", args, {
+  stdio: "inherit",
+  env: api ? { ...process.env, HUGO_PARAMS_LABAPI: api.url } : process.env,
+});
 const watchers = [];
 if (serve) {
   // Hugo watches its mounts. Refresh the generated mounts on source edits.
@@ -124,7 +141,8 @@ for (const signal of ["SIGINT", "SIGTERM"])
 child.on("error", (err) => {
   console.error("Hugo 启动失败", err.message);
 });
-child.on("close", (code) => {
+child.on("close", async (code) => {
+  await api?.close();
   for (const watcher of watchers) watcher.close();
   process.exitCode = code ?? 1;
 });

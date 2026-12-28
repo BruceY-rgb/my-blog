@@ -12,11 +12,26 @@ import {
   type Output,
 } from "./records";
 import { runCode } from "./runner";
+import { canWrite, listNotes, saveNote, type RepoEntry } from "./repository";
 import "./lab.css";
+
+// A local draft may outlive the file version it was based on. Keep the
+// revision with that draft, never in a backup, duplicate or file payload.
+type Draft = Entry & {
+  repo?: { id: string; revision: string; dirty: boolean };
+};
+function detached({ repo, ...entry }: Draft): Entry {
+  return entry;
+}
+function sameContent(a: Entry, b: Entry) {
+  return (["title", "code", "notes", "stdin", "language"] as const).every(
+    (key) => a[key] === b[key],
+  );
+}
 
 const keys = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 const params = new URLSearchParams(location.search);
-const docs = records();
+const docs: Draft[] = records();
 const goto = (query: string) => location.assign("?" + query);
 const newEntry = (): Entry => ({
   id: crypto.randomUUID(),
@@ -28,7 +43,7 @@ const newEntry = (): Entry => ({
   updated: Date.now(),
 });
 const demo = demos.has(params.get("demo")!) ? params.get("demo") : null;
-const initial = () => {
+const initial = (): Draft | null => {
   const id = params.get("note");
   if (id) {
     const saved = docs.find((e) => e.id === id);
@@ -51,13 +66,29 @@ const initial = () => {
   if (Object.hasOwn(examples, sample)) return examples[sample];
   return !demo && docs.length ? docs[0] : examples.prefix;
 };
-const start = initial();
+function openFile({ revision, ...file }: RepoEntry): Draft {
+  const local: Draft[] = records();
+  const clean = local.find(
+    (draft) =>
+      draft.repo?.id === file.id &&
+      draft.repo.revision === revision &&
+      !draft.repo.dirty &&
+      sameContent(file, draft),
+  );
+  if (clean) return clean;
+  // Preserve any divergent draft, including an older file opened in another tab.
+  const id = local.some((r) => r.id === file.id) ? crypto.randomUUID() : file.id;
+  return { ...file, id, repo: { id: file.id, revision, dirty: false } };
+}
+
 const paths = {
   plus: "M5 12h14M12 5v14",
   copy: "M9 8h11v13H9zM15 5V3H4v13h2",
   play: "M6 4l13 8-13 8z",
   stop: "M5 5h14v14H5z",
   book: "M4 4a1 1 0 0 1 1-1h14v18H5a1 1 0 0 1-1-1zM8 3v18m4-13h4",
+  folder: "M3 5h7l2 2h9v12H3zM3 10h18",
+  save: "M4 3h12l4 4v14H4zM8 3v6h7V3M8 21v-8h8v8",
   trash: "M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7",
   down: "m6 9 6 6 6-6",
   eye: "M2 12q10-16 20 0-10 16-20 0z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
@@ -109,9 +140,33 @@ async function copy(text: string) {
     tell("无法访问剪贴板，请手动复制");
   }
 }
-function Library({ active }: { active: string }) {
+function Library({
+  active,
+  repository = false,
+}: {
+  active: string;
+  repository?: boolean;
+}) {
   const [q, filter] = useState("");
-  const [all, refresh] = useState(records);
+  const [all, refresh] = useState<Draft[]>(() => (repository ? [] : records()));
+  const [message, setMessage] = useState(repository ? "正在读取仓库记录…" : "");
+  useEffect(() => {
+    if (!repository) return;
+    let ignore = false;
+    listNotes().then(
+      (files) => {
+        if (ignore) return;
+        refresh(files);
+        setMessage("");
+      },
+      (error) => {
+        if (!ignore) setMessage(error.message || "读取仓库失败，请重试");
+      },
+    );
+    return () => {
+      ignore = true;
+    };
+  }, [repository]);
   const file = useRef<HTMLInputElement>(null);
   async function importFile(src: File) {
     try {
@@ -135,76 +190,93 @@ function Library({ active }: { active: string }) {
       <input
         autoFocus
         type="search"
-        aria-label="搜索本机记录"
+        aria-label={repository ? "搜索仓库记录" : "搜索本机记录"}
         placeholder="搜索标题、代码或笔记"
         value={q}
         onChange={(e) => filter(e.target.value)}
       />
-      <div className="lab-backup">
-        <button
-          disabled={!all.length}
-          onClick={() =>
-            download(
-              "BruceY-Lab-" + new Date().toISOString().slice(0, 10) + ".json",
-              JSON.stringify({ format: "brucey-lab-v1", entries: all }, null, 2),
-            )
-          }
-        >
-          备份全部 ({all.length})
-        </button>
-        <button onClick={() => file.current?.click()}>从备份恢复</button>
-        <input
-          ref={file}
-          type="file"
-          accept=".json,application/json"
-          aria-label="选择实验室备份"
-          hidden
-          onChange={(e) => {
-            const src = e.target.files?.[0];
-            if (src) importFile(src);
-          }}
-        />
-      </div>
+      {repository ? (
+        <div className="lab-backup">studio/notebooks/　·　独立 Markdown 文件</div>
+      ) : (
+        <div className="lab-backup">
+          <button
+            disabled={!all.length}
+            onClick={() =>
+              download(
+                "BruceY-Lab-" + new Date().toISOString().slice(0, 10) + ".json",
+                JSON.stringify(
+                  { format: "brucey-lab-v1", entries: all.map(detached) },
+                  null,
+                  2,
+                ),
+              )
+            }
+          >
+            备份全部 ({all.length})
+          </button>
+          <button onClick={() => file.current?.click()}>从备份恢复</button>
+          <input
+            ref={file}
+            type="file"
+            accept=".json,application/json"
+            aria-label="选择实验室备份"
+            hidden
+            onChange={(e) => {
+              const src = e.target.files?.[0];
+              if (src) importFile(src);
+            }}
+          />
+        </div>
+      )}
       {list.map((r) => (
         <div key={r.id} className={"lab-file" + (active === r.id ? " chosen" : "")}>
-          <a href={"?note=" + encodeURIComponent(r.id)}>
+          <a href={(repository ? "?repo=" : "?note=") + encodeURIComponent(r.id)}>
             <strong>{r.title || "未命名片段"}</strong>
             <small>
-              {languages[r.language]?.[0] || r.language}　·　
-              {new Date(r.updated).toLocaleDateString("zh-CN")}
+              {languages[r.language]?.[0] || r.language}
+              {!!r.updated && "　·　" + new Date(r.updated).toLocaleDateString("zh-CN")}
+              {canWrite && r.repo?.dirty && "　·　未同步"}
             </small>
           </a>
-          <button
-            aria-label={"删除 " + (r.title || "未命名片段")}
-            onClick={() => {
-              if (!confirm("删除本机记录「" + (r.title || "未命名片段") + "」？"))
-                return;
-              discard(r.id);
-              if (r.id === active) location.replace(location.pathname);
-              else refresh(records());
-            }}
-          >
-            <Icon name="trash" />
-          </button>
+          {!repository && (
+            <button
+              aria-label={"删除 " + (r.title || "未命名片段")}
+              onClick={() => {
+                if (!confirm("删除本机记录「" + (r.title || "未命名片段") + "」？"))
+                  return;
+                discard(r.id);
+                if (r.id === active) location.replace(location.pathname);
+                else refresh(records());
+              }}
+            >
+              <Icon name="trash" />
+            </button>
+          )}
         </div>
       ))}
       {!list.length && (
-        <p>
-          {all.length
-            ? "没有匹配的记录"
-            : "编辑示例或新建片段后，代码和笔记会保存在当前浏览器。"}
+        <p role="status">
+          {message ||
+            (all.length
+              ? "没有匹配的记录"
+              : repository
+                ? "仓库里还没有记录。点击「保存到仓库」可创建第一份。"
+                : "编辑示例或新建片段后，代码和笔记会保存在当前浏览器。")}
         </p>
       )}
     </div>
   );
 }
-function Lab() {
-  const [entry, render] = useState(start || examples.prefix);
+function Lab({ start, missing }: { start: Draft | null; missing?: string }) {
+  const [entry, render] = useState<Draft>(start || examples.prefix);
   const current = useRef(entry);
   const [menu, setMenu] = useState("");
   const [reading, setReading] = useState(false);
   const [pane, setPane] = useState("output");
   const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const inFlight = useRef(false);
   const [result, display] = useState<Output | undefined>(entry.result);
   const [fresh, setFresh] = useState(params.has("new"));
   const [running, setRunning] = useState(false);
@@ -213,16 +285,20 @@ function Lab() {
   const isSample = Object.hasOwn(examples, entry.id);
   const status = failed
     ? "本机保存失败，请导出文件"
-    : isSample
-      ? "示例 · 编辑后自动保存为本机副本"
-      : fresh
-        ? "编辑后自动保存到本机"
-        : "已保存到本机";
+    : canWrite && entry.repo
+      ? entry.repo.dirty
+        ? "已保存到本机 · 修改尚未写入仓库"
+        : "仓库记录 · studio/notebooks/" + entry.repo.id + ".md"
+      : isSample
+        ? "示例 · 编辑后自动保存为本机副本"
+        : fresh
+          ? "编辑后自动保存到本机"
+          : "已保存到本机";
   const language = entry.language;
   const runnable = ["javascript", "python"].includes(language);
   const filename = entry.title.trim() || "untitled";
   const md = () => markdown(entry, result?.text);
-  const persist = (next: Entry) => {
+  const persist = (next: Draft) => {
     const saved = save(next);
     setFailed(!saved);
     if (!saved) return false;
@@ -233,6 +309,12 @@ function Lab() {
       sessionStorage.removeItem("brucey.lab.import");
     return true;
   };
+  function update(next: Draft, edited = true) {
+    if (edited && next.repo) next.repo = { ...next.repo, dirty: true };
+    current.current = next;
+    render(next);
+    return persist(next);
+  }
   function change(values: Partial<Entry>) {
     const prev = current.current;
     const next = { ...prev, ...values, updated: Date.now() };
@@ -242,9 +324,51 @@ function Lab() {
       display(undefined);
       delete next.result;
     }
-    current.current = next;
-    render(next);
-    return persist(next);
+    return update(next);
+  }
+  function duplicate() {
+    const clone = {
+      ...detached(current.current),
+      id: crypto.randomUUID(),
+      title: filename + " · 副本",
+      updated: Date.now(),
+    };
+    if (save(clone)) goto("note=" + clone.id);
+    else tell("本机存储空间不足，请导出文件");
+  }
+  async function writeFile() {
+    if (!canWrite || inFlight.current) return;
+    const name = current.current.title.trim() || "未命名片段";
+    if (Object.hasOwn(examples, current.current.id) || current.current.title !== name)
+      change({ title: name });
+    const snapshot = current.current;
+    const { repo } = snapshot;
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    const id = repo?.id ?? (uuid.test(snapshot.id) ? snapshot.id : crypto.randomUUID());
+    inFlight.current = true;
+    setSaving(true);
+    setSaveError("");
+    setMenu("");
+    try {
+      const file = await saveNote({ ...detached(snapshot), id }, repo?.revision);
+      // The user may have continued typing while the write was in progress.
+      const dirty = !sameContent(current.current, snapshot);
+      const next = {
+        ...current.current,
+        updated: Date.now(),
+        repo: { id: file.id, revision: file.revision, dirty },
+      };
+      current.current = next;
+      render(next);
+      persist(next);
+      tell(dirty ? "已保存上一版，仍有新修改" : "已保存到仓库");
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "写入仓库失败，请重试");
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   }
   function execute() {
     if (stop.current) {
@@ -263,9 +387,10 @@ function Lab() {
       const result = { text, error, elapsed: performance.now() - before };
       display(result);
       const next = { ...current.current, result };
-      current.current = next;
-      render(next);
-      if (!Object.hasOwn(examples, next.id)) persist(next);
+      if (Object.hasOwn(examples, next.id)) {
+        current.current = next;
+        render(next);
+      } else update({ ...next, updated: Date.now() }, false);
       if (matchMedia("(max-width:720px)").matches)
         requestAnimationFrame(() =>
           document.querySelector(".lab-console")?.scrollIntoView({ block: "nearest" }),
@@ -273,7 +398,7 @@ function Lab() {
     });
   }
   useEffect(() => {
-    if (!demo && start && !isSample && !params.has("note")) {
+    if (!demo && start && !isSample && !params.has("note") && !params.has("repo")) {
       if (params.get("from") === "article") persist(start);
       if (params.has("new")) title.current?.focus();
     }
@@ -290,7 +415,9 @@ function Lab() {
         }
         if (e.key.toLowerCase() === "s") {
           e.preventDefault();
-          if (change({})) tell("已保存到本机");
+          if (e.repeat) return;
+          if (canWrite) void writeFile();
+          else if (change({})) tell("已保存到本机");
         }
       }
     }
@@ -310,9 +437,9 @@ function Lab() {
       e.preventDefault();
       e.returnValue = true;
     };
-    if (failed) window.addEventListener("beforeunload", warn);
+    if (failed || saving) window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [failed]);
+  }, [failed, saving]);
   const toggle = (name: string) => setMenu(menu === name ? "" : name);
   const labName = demo ? demos.get(demo) : entry.title;
   const shortNames: Record<string, string> = {
@@ -328,6 +455,22 @@ function Lab() {
           Lab<span>.</span>
         </h1>
         <div className="lab-commands">
+          {canWrite && (
+            <div className="lab-menu">
+              <button
+                className="lab-action"
+                aria-expanded={menu === "repository"}
+                onClick={() => toggle("repository")}
+              >
+                <Icon name="folder" />
+                仓库记录
+                <Icon name="down" />
+              </button>
+              {menu === "repository" && (
+                <Library repository active={demo ? "" : (entry.repo?.id ?? "")} />
+              )}
+            </div>
+          )}
           <div className="lab-menu">
             <button
               className="lab-action"
@@ -371,7 +514,7 @@ function Lab() {
       <div id="lab-status" role="status" />
       {!start ? (
         <p className="lab-missing">
-          当前浏览器中没有这条记录。<a href="?new=1">新建片段 →</a>
+          {missing || "当前浏览器中没有这条记录。"} <a href="?new=1">新建片段 →</a>
         </p>
       ) : demo ? (
         <section className="lab-demo">
@@ -402,6 +545,17 @@ function Lab() {
                 </label>
               )}
               <div className="lab-tools">
+                {canWrite && !reading && (
+                  <button
+                    className="lab-save"
+                    onClick={writeFile}
+                    disabled={saving}
+                    title={"保存到仓库 · " + keys + " S"}
+                  >
+                    <Icon name="save" />
+                    {saving ? "保存中…" : "保存到仓库"}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setReading(!reading);
@@ -436,20 +590,7 @@ function Lab() {
                       >
                         下载源文件
                       </button>
-                      <button
-                        onClick={() => {
-                          const clone = {
-                            ...entry,
-                            id: crypto.randomUUID(),
-                            title: filename + " · 副本",
-                            updated: Date.now(),
-                          };
-                          if (save(clone)) goto("note=" + clone.id);
-                          else tell("本机存储空间不足，请导出文件");
-                        }}
-                      >
-                        另存副本
-                      </button>
+                      <button onClick={duplicate}>另存副本</button>
                     </div>
                   )}
                 </div>
@@ -466,6 +607,13 @@ function Lab() {
                 )}
               </div>
             </div>
+            {saveError && (
+              <div className="lab-save-error" role="alert">
+                <span>{saveError}</span>
+                <button onClick={duplicate}>另存本机副本</button>
+                <button onClick={() => setSaveError("")}>关闭</button>
+              </div>
+            )}
             <div className="lab-grid">
               <section className="lab-code">
                 <div className="lab-bar">
@@ -582,6 +730,9 @@ function Lab() {
           </section>
           <div className="lab-statusline">
             <span className={failed ? "err" : ""}>{status}</span>
+            {canWrite && entry.repo && (entry.source || result) && (
+              <span>运行结果和来源链接仅存本机</span>
+            )}
             {!runnable && <span>当前语言仅支持编辑和展示</span>}
             {entry.source && (
               <a href={entry.source}>
@@ -596,4 +747,28 @@ function Lab() {
   );
 }
 
-createRoot(document.getElementById("lab")!).render(<Lab />);
+async function mount() {
+  const root = createRoot(document.getElementById("lab")!);
+  const id = params.get("repo");
+  if (!id) return root.render(<Lab start={initial()} />);
+  if (!canWrite)
+    return root.render(<Lab start={null} missing="仓库记录仅在本地编辑服务中可用。" />);
+  root.render(
+    <p className="lab-missing" role="status">
+      正在读取仓库记录…
+    </p>,
+  );
+  try {
+    const file = (await listNotes()).find((file) => file.id === id);
+    if (!file) throw new Error("仓库中没有这条记录。");
+    root.render(<Lab start={openFile(file)} />);
+  } catch (error) {
+    root.render(
+      <Lab
+        start={null}
+        missing={error instanceof Error ? error.message : "读取仓库失败，请重试。"}
+      />,
+    );
+  }
+}
+void mount();

@@ -25,6 +25,7 @@ module:
     - { source: .hugo-studio/static, target: static }
     - { source: source/img, target: static/img }
 params:
+  labapi: ""
   author: { name: BruceY }
   github: https://github.com/BruceY-rgb
   offline_search: true

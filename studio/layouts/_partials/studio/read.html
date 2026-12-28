@@ -1,4 +1,12 @@
 {{- $content := partial "content/render.html" . -}}
+{{- with .Params.studiolabs }}
+<script id="article-labs" type="application/json">{{ . | jsonify | safeJS }}</script>
+{{- end }}
+{{- if hugo.IsServer }}
+  {{- with .Params.studiosnippets }}
+  <script id="article-sources" type="application/json">{{ . | jsonify | safeJS }}</script>
+  {{- end }}
+{{- end }}
 {{- $toc := .Fragments.ToHTML 1 2 false -}}
 {{- if lt (len (findRE "<a " $toc 3)) 3 }}{{ $toc = .TableOfContents }}{{ end -}}
 {{- $hasToc := and (not .Params.emptybody) (strings.Contains $toc "<a ") -}}

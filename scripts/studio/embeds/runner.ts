@@ -6,7 +6,7 @@ type Assets = Record<string, Blob>;
 let runtime: Assets | undefined;
 async function pythonAssets(signal: AbortSignal): Promise<Assets> {
   if (runtime) return runtime;
-  const root = new URL("../embed/python/", location.href);
+  const root = new URL("../python/", import.meta.url);
   const files = [
     "pyodide.js",
     "pyodide.asm.js",

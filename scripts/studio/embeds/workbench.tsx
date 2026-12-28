@@ -7,6 +7,7 @@ import { csrRenderPlayground } from "../../../src/data/sandpack/csrRender";
 import { miniRoutePlayground } from "../../../src/data/sandpack/miniRoute";
 import { useStateRoutePlayground } from "../../../src/data/sandpack/useStateRoute";
 import { save } from "./records";
+import { canWrite, saveNote } from "./repository";
 import "./workbench.css";
 
 const demos = {
@@ -78,6 +79,7 @@ function FileActions() {
   const [toolbar, setToolbar] = useState<Element | null>(null);
   const [label, setLabel] = useState("复制");
   const [saved, setSaved] = useState("存为片段");
+  const [repo, setRepo] = useState("另存到仓库");
   useLayoutEffect(() => {
     setToolbar(root.querySelector(".sandpack-workbench__commands"));
   }, []);
@@ -91,18 +93,23 @@ function FileActions() {
     const timer = setTimeout(() => setSaved("存为片段"), 1800);
     return () => clearTimeout(timer);
   }, [saved]);
+  useLayoutEffect(() => {
+    if (repo === "另存到仓库" || repo === "保存中…") return;
+    const timer = setTimeout(() => setRepo("另存到仓库"), 2200);
+    return () => clearTimeout(timer);
+  }, [repo]);
   function currentView() {
     const editor = root.querySelector<HTMLElement>(".cm-editor");
     return editor && EditorView.findFromDOM(editor);
   }
-  function capture() {
+  function currentFile() {
     const view = currentView();
     const file = root.querySelector<HTMLButtonElement>(
       "[role=tab][aria-selected=true] button",
     )?.title;
-    if (!file || !view) return setSaved("保存失败");
+    if (!file || !view) return;
     const ext = file.split(".").pop()!;
-    const ok = save({
+    return {
       id: crypto.randomUUID(),
       title: demos[active].label + " · " + file.replace(/^\//, ""),
       updated: Date.now(),
@@ -115,8 +122,24 @@ function FileActions() {
         "?demo=" +
         active,
       article: demos[active].label,
-    });
-    setSaved(ok ? "已存本机" : "保存失败");
+    };
+  }
+  function capture() {
+    const entry = currentFile();
+    setSaved(entry && save(entry) ? "已存本机" : "保存失败");
+  }
+  async function captureNote() {
+    // Only the trusted toolbar reads CodeMirror. The preview receives neither
+    // the local endpoint nor a postMessage bridge for writing files.
+    const entry = currentFile();
+    if (!entry) return setRepo("保存失败");
+    setRepo("保存中…");
+    try {
+      await saveNote(entry);
+      setRepo("已存仓库");
+    } catch {
+      setRepo("保存失败");
+    }
   }
   async function copy() {
     const view = currentView();
@@ -141,6 +164,18 @@ function FileActions() {
         >
           <span role="status">{saved}</span>
         </button>
+        {canWrite && (
+          <button
+            type="button"
+            className="sandpack-workbench__command copy-file"
+            disabled={repo !== "另存到仓库"}
+            onClick={captureNote}
+            title="将当前文件另存为本地仓库中的独立 Markdown 笔记"
+            aria-label="将当前文件另存到仓库"
+          >
+            <span role="status">{repo}</span>
+          </button>
+        )}
         <button
           type="button"
           className="sandpack-workbench__command copy-file"

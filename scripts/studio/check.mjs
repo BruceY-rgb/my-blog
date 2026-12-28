@@ -5,6 +5,7 @@ import { parse } from "parse5";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { createIndex, match } from "../../studio/assets/search.js";
 import { routeFor } from "./content.mjs";
+import { parseLabs } from "./lab-markdown.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const source = resolve(root, "src/content/posts");
@@ -22,6 +23,15 @@ if (!existsSync(resolve(output, "rss.xml"))) {
 const files = new Set(
   readdirSync(output, { recursive: true }).map((f) => f.normalize()),
 );
+for (const file of files) {
+  if (!file.endsWith(".html")) continue;
+  const html = read(resolve(output, file));
+  if (
+    html.includes('name="studio-lab-endpoint"') ||
+    html.includes('id="article-sources"')
+  )
+    errors.add(file + " 静态构建不应包含本地保存接口或预览标记");
+}
 const rss = read(resolve(output, "rss.xml"));
 const valid = XMLValidator.validate(rss);
 if (valid !== true) throw new Error(`RSS 格式错误：${valid.err.msg}`);
@@ -235,6 +245,36 @@ function checkPage(path, post) {
     errors.add(`非空文章没有渲染内容：${post.file}`);
   }
 
+  // Verify the actual static HTML, not just the adapter. A malformed legacy
+  // fence can otherwise swallow a lab anchor without raising a Hugo error.
+  const metadata = nodes.find((n) => attr(n, "id") === "article-labs");
+  if (metadata || /(?:`{3,}|~{3,}).*\slab(?:=|\s|$)/m.test(post.content)) {
+    const labs = parseLabs(post.content, {
+      bodyOnly: true,
+      allowShortcodes: true,
+    }).filter((b) => b.marked);
+    const entries = metadata ? JSON.parse(text(metadata)) : [];
+    const markers = [...elements(article)].filter(
+      (n) => attr(n, "data-studio-lab") !== undefined,
+    );
+    if (entries.length !== labs.length || markers.length !== labs.length)
+      errors.add(post.file + " 实验数量和 Markdown 不符");
+    for (const [i, lab] of labs.entries()) {
+      const marker = markers[i];
+      const siblings = marker?.parentNode.childNodes.filter((n) => n.tagName) ?? [];
+      const next = siblings[siblings.indexOf(marker) + 1];
+      const pre = next && [...elements(next)].find((n) => n.tagName === "pre");
+      if (
+        !pre ||
+        text(pre).trim() !== lab.code.replaceAll("\r\n", "\n").trim() ||
+        !entries[i] ||
+        ["code", "stdin", "notes"].some(
+          (k) => entries[i][k] !== lab[k].replaceAll("\r\n", "\n"),
+        )
+      )
+        errors.add(post.file + " 实验内容不符 " + (lab.id || i));
+    }
+  }
   const localImages = new Set();
   const embeds = new Set();
   for (const node of elements(article)) {
@@ -281,6 +321,7 @@ function checkPage(path, post) {
 for (const file of [
   "assets/commands.js",
   "assets/lab.js",
+  "assets/inline.js",
   "assets/lab.css",
   "python/pyodide.js",
   "python/pyodide.asm.js",

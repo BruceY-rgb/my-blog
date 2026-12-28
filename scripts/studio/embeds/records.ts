@@ -1,3 +1,4 @@
+import { formatLab, fenced } from "../lab-format.mjs";
 export type Output = { text: string; error: boolean; elapsed: number };
 export type Entry = {
   id: string;
@@ -57,7 +58,9 @@ export function restore(file: string) {
   let added = 0;
   for (const entry of backup.entries as Entry[]) {
     if (seen.has(content(entry))) continue;
-    if (!save({ ...entry, id: crypto.randomUUID() })) return { added, full: true };
+    // A backup must never be able to select an existing repository file.
+    const { repo: _repo, ...draft } = entry as Entry & { repo?: unknown };
+    if (!save({ ...draft, id: crypto.randomUUID() })) return { added, full: true };
     seen.add(content(entry));
     added++;
   }
@@ -92,22 +95,20 @@ export function discard(id: string) {
   localStorage.removeItem(prefix + id);
 }
 export function markdown(entry: Entry, output?: string) {
-  const fence = (body: string, language = "") => {
-    const ticks = "`".repeat(
-      (body.match(/`+/g) ?? []).reduce<number>(
-        (max, run) => Math.max(max, run.length + 1),
-        3,
-      ),
-    );
-    return ticks + language + "\n" + body.replace(/\n$/, "") + "\n" + ticks;
-  };
   return (
     [
       "## " + (entry.title || "未命名片段"),
-      entry.notes,
-      fence(entry.code, entry.language === "plaintext" ? "" : entry.language),
-      entry.stdin && "输入\n\n" + fence(entry.stdin, "text"),
-      output && "输出\n\n" + fence(output, "text"),
+      formatLab(
+        {
+          id: "snippet-" + entry.id.slice(0, 8),
+          language: entry.language === "plaintext" ? "text" : entry.language,
+          code: entry.code,
+          stdin: entry.stdin,
+          notes: entry.notes,
+        },
+        { allowShortcodes: true },
+      ),
+      output && "输出\n\n" + fenced("text", output),
       entry.source && "[原文](" + entry.source + ")",
     ]
       .filter(Boolean)

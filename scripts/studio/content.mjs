@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import matter from "gray-matter";
+import { renderLabs } from "./lab-article.mjs";
 
 const posts = "src/content/posts";
 const legacy = "source/_posts";
@@ -245,6 +246,19 @@ function coverImage(post, assets) {
   return path.normalize(name).split(path.sep).map(encodeURIComponent).join("/");
 }
 
+// During preview, only reparse changed articles on save.
+const labs = new Map();
+function renderedExamples(file, content) {
+  if (labs.get(file)?.content !== content) {
+    try {
+      labs.set(file, { content, rendered: renderLabs(content, true) });
+    } catch (error) {
+      throw new Error(file + " · " + error.message, { cause: error });
+    }
+  }
+  return labs.get(file).rendered;
+}
+
 function article(post, routes, assets) {
   const { file, data, content } = post;
   const prefix = "/my-blog/" + data.url;
@@ -253,7 +267,10 @@ function article(post, routes, assets) {
   else data.images ??= [`art/${data.studioCover}.svg`];
   // Bring each post's original files into its Hugo leaf bundle. OINK then resolves
   // the image dimensions and site-relative URLs at render time.
-  const fenced = content.replace(
+  const examples = renderedExamples(file, content);
+  data.studiosnippets = examples.snippets;
+  data.studiolabs = examples.experiments;
+  const fenced = examples.body.replace(
     /^<pre class="legacy-pyrun"><code>\r?\n([\s\S]*?)^<\/code><\/pre>/gm,
     "```python\n$1```",
   );
@@ -346,5 +363,8 @@ export async function prepareContent() {
   return {
     published: articles.filter((p) => !p.data.draft).length,
     images: assets.size,
+    articles: articles
+      .filter((p) => !p.data.draft)
+      .map((p) => [decodeURIComponent("/my-blog/" + p.data.url).normalize(), p.file]),
   };
 }

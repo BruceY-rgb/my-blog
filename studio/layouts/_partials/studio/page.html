@@ -9,6 +9,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   {{ hugo.Generator }}
+  {{ if and hugo.IsServer (in (slice "lab" "read") $view) }}
+    {{ with site.Params.labapi }}<meta name="studio-lab-endpoint" content="{{ . }}">{{ end }}
+  {{ end }}
   <title>{{ if .IsHome }}技术笔记{{ else }}{{ .Title }}{{ end }} · {{ site.Title }}</title>
   {{ with partial "page-description.html" . }}<meta name="description" content="{{ . | truncate 160 }}">{{ end }}
   {{ partial "seo-alternates.html" . }}
@@ -28,10 +31,10 @@
       }
     } catch {}
   </script>
-  {{- $styles := slice (resources.Get "css/td/chroma/light.css") (resources.Get "css/td/chroma/dark.css") (resources.Get "studio.css") (resources.Get "commands.css") -}}
+  {{- $styles := slice (resources.Get "css/td/chroma/light.css") (resources.Get "css/td/chroma/dark.css") (resources.Get "studio.css") (resources.Get "commands.css") (resources.Get "inline.css") -}}
   {{- $css := $styles | resources.Concat "styles/studio.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
-  {{ if eq $view "lab" }}<link rel="stylesheet" href="{{ "embed/assets/lab.css" | relURL }}">{{ end }}
+  {{ if in (slice "lab" "read") $view }}<link rel="stylesheet" href="{{ "embed/assets/lab.css" | relURL }}">{{ end }}
   {{- $js := resources.Get "studio.js" | js.Build (dict "targetPath" "scripts/studio.js" "minify" hugo.IsProduction) | fingerprint }}
   <script defer src="{{ $js.RelPermalink }}"></script>
 </head>

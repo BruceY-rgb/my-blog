@@ -82,81 +82,152 @@ function tableOfContents() {
   follow();
 }
 function codeBlocks(article) {
-  for (const [i, pre] of all("pre", article).entries()) {
+  const examples = JSON.parse(one("#article-labs")?.textContent || "[]");
+  const sources = JSON.parse(one("#article-sources")?.textContent || "[]");
+  const pres = all("pre", article);
+  // Never guess which copy to overwrite for duplicated or nested snippets.
+  const unique = new Map();
+  const displayed = new Set();
+  for (const item of sources) {
+    const key = item.code.trim();
+    unique.set(key, unique.has(key) ? null : item);
+  }
+  for (const pre of pres) {
+    const key = pre.textContent.trim();
+    if (displayed.has(key)) unique.delete(key);
+    displayed.add(key);
+  }
+  for (const [i, pre] of pres.entries()) {
     let block = pre.closest("[data-td-code]");
     if (!block) {
       block = make("div");
       pre.before(block);
       block.append(pre);
     }
+    if (block.classList.contains("codebox")) continue;
     block.classList.add("codebox");
-    const bar = make("div", "chapterbar");
+    block.id ||= "snippet-" + (i + 1);
+    const marker = block.previousElementSibling;
+    const code = pre.textContent.replace(/\n$/, "");
+    const index = marker?.dataset.studioLab;
+    const meta = index === undefined ? unique.get(code.trim()) : examples[index];
+    const data =
+      meta && meta.code.trim() === code.trim() ? meta : { code, stdin: "", notes: "" };
     const lang =
-      block.dataset.tdLanguage || one("code", pre)?.dataset.lang || "plaintext";
-    const button = make("button", "navbtn");
-    function label(done = false) {
-      button.replaceChildren(icon(done ? "check" : "copy"), done ? "已复制" : "复制");
+      data.language ||
+      block.dataset.tdLanguage ||
+      one("code", pre)?.dataset.lang ||
+      "plaintext";
+    const runnable = /^(python|py|js|javascript)$/i.test(lang);
+    const bar = make("div", "chapterbar");
+    const label = make("span", "", lang.toUpperCase());
+    const edit = make("button", "navbtn");
+    const run = make("button", "navbtn run-snippet");
+    run.title = "运行或停止 · ⌘Enter / Ctrl+Enter";
+    const clipboard = make("button", "navbtn");
+    const caption = make("div", "snippet-info");
+    const actions = make("div", "actions");
+    actions.append(edit);
+    if (runnable) actions.append(run);
+    actions.append(clipboard);
+    bar.append(label, actions);
+    block.prepend(bar);
+    block.append(caption);
+    const host = make("div", "inline-host");
+    host.id = "edit-snippet-" + i;
+    edit.setAttribute("aria-controls", host.id);
+    bar.after(host);
+    let current = data;
+    let lastBar;
+    function paint({ value, open, running = false, dirty = false }) {
+      current = value;
+      // Typing updates the captured code without rebuilding the toolbar.
+      const state = [open, running, dirty && !open, value.code !== data.code].join("/");
+      if (open && lastBar === state) return;
+      lastBar = state;
+      block.classList.toggle("editing", open);
+      block.classList.toggle("revised", value.code !== data.code);
+      edit.setAttribute("aria-expanded", String(open));
+      label.textContent = lang.toUpperCase() + (dirty && !open ? " · 草稿" : "");
+      edit.replaceChildren(icon(open ? "down" : "edit"), open ? "收起" : "编辑");
+      run.replaceChildren(icon(running ? "close" : "play"), running ? "停止" : "运行");
+      caption.replaceChildren();
+      if (open) return;
+      for (const [title, text] of [
+        ["输入", value.stdin],
+        ["笔记", value.notes],
+      ]) {
+        if (!text) continue;
+        const item = make("div");
+        item.append(make("span", "", title), make("div", "", text));
+        caption.append(item);
+      }
     }
-    label();
-    button.dataset.copy = "";
-    button.onclick = async () => {
-      if (await copy(pre.textContent)) {
-        label(true);
-        setTimeout(() => label(), 1600);
+    paint({ value: data, open: false });
+    const copyLabel = (done = false) =>
+      clipboard.replaceChildren(
+        icon(done ? "check" : "copy"),
+        done ? "已复制" : "复制",
+      );
+    copyLabel();
+    clipboard.dataset.copy = "";
+    clipboard.onclick = async () => {
+      if (await copy(current.code)) {
+        copyLabel(true);
+        setTimeout(copyLabel, 1600);
       } else notice("请手动选择代码复制");
     };
-    block.id ||= "snippet-" + (i + 1);
-    const lab = make("button", "navbtn");
-    lab.append(icon("code"), "实验室");
-    lab.title = "在代码实验室编辑副本";
-    lab.onclick = () => {
-      const title = one(".posttitle").textContent.trim();
-      const heading = all("h1,h2,h3,h4,h5,h6", article)
-        .filter(
-          (h) => h.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING,
-        )
-        .at(-1);
-      const label = heading?.textContent.trim().replace(/^\d+(?:\.\d+)*[.、]?\s+/, "");
-      const entry = {
-        title: label && label !== title ? label : title + " · " + (i + 1),
-        code: pre.textContent,
-        language: lang,
-        source: location.pathname + "#" + encodeURIComponent(block.id),
-        article: title,
-      };
+
+    async function load(start) {
+      edit.disabled = run.disabled = true;
+      block.setAttribute("aria-busy", "true");
       try {
-        sessionStorage.setItem("brucey.lab.import", JSON.stringify(entry));
-        location.assign(home + "playground/?from=article");
+        const { mount } = await import(home + "embed/assets/inline.js");
+        const heading = all("h1,h2,h3,h4,h5,h6", article)
+          .filter(
+            (h) => h.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING,
+          )
+          .at(-1);
+        const title =
+          heading?.textContent.trim().replace(/^\d+(?:\.\d+)*[.、]?\s+/, "") ||
+          one(".posttitle").textContent.trim() + " · " + (i + 1);
+        mount(host, { data, lang, title, paint, edit, run, start });
       } catch {
-        notice("浏览器存储不可用，请先复制代码");
+        notice("代码编辑器加载失败，请刷新重试");
+      } finally {
+        edit.disabled = run.disabled = false;
+        block.removeAttribute("aria-busy");
       }
-    };
-    const actions = make("div", "actions");
-    actions.append(lab, button);
-    bar.append(make("span", "", lang.toUpperCase()), actions);
-    block.prepend(bar);
+    }
+    edit.onclick = () => load(false);
+    run.onclick = () => load(true);
   }
 }
 function demos(article) {
-  for (const frame of all("iframe[data-src]", article)) {
+  for (const [i, frame] of all("iframe[data-src]", article).entries()) {
     const box = make("div", "embed");
     const title = make("div", "wide");
-    const link = make("a", "", "单独打开 ↗");
-    const demo = frame.dataset.src.match(/\/embed\/(use-state|mini-route|csr)\//);
-    link.href = demo ? home + "playground/?demo=" + demo[1] : frame.dataset.src;
-    link.target = "_blank";
-    link.rel = "noopener";
-    title.append(make("strong", "", frame.title), link);
-    const button = make("button", "mini", "加载互动示例");
+    const button = make("button", "navbtn", "运行示例");
+    const hint = make("div", "minor", "代码将发送给 Sandpack 运行，请勿填写密钥。");
+    const chevron = icon("down");
+    frame.id ||= "studio-demo-" + (i + 1);
+    hint.id = frame.id + "-hint";
     button.dataset.demo = "";
-    button.append(icon("right"));
+    button.setAttribute("aria-controls", frame.id);
+    button.setAttribute("aria-describedby", hint.id);
+    button.setAttribute("aria-expanded", "false");
+    button.append(chevron);
+    title.append(make("strong", "", frame.title), button);
     frame.hidden = true;
     frame.before(box);
-    box.append(title, button, frame);
+    box.append(title, hint, frame);
     button.onclick = () => {
-      frame.hidden = false;
-      frame.src = frame.dataset.src;
-      button.remove();
+      // Keep the same browsing context and CodeMirror document across toggles.
+      frame.hidden = !frame.hidden;
+      if (!frame.hasAttribute("src")) frame.src = frame.dataset.src;
+      button.setAttribute("aria-expanded", String(!frame.hidden));
+      chevron.style.transform = frame.hidden ? "" : "rotate(180deg)";
+      button.replaceChildren(frame.hidden ? "继续编辑" : "收起示例", chevron);
     };
   }
 }

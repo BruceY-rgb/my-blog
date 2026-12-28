@@ -59,6 +59,12 @@ test("恢复跳过重复内容，保留本地修改和原始运行结果", () =>
   expect(records().find((x) => x.id === sample.id)?.title).toBe("另一个版本");
   expect(records().find((x) => x.id !== sample.id)?.result).toEqual(sample.result);
 });
+test("导入副本不能携带旧文件的写入目标", () => {
+  const row = { ...sample, repo: { id: crypto.randomUUID(), revision: "external" } };
+  expect(restore(backup(row)).added).toBe(1);
+  expect(records()[0]).not.toHaveProperty("repo");
+});
+
 test("拒绝无效来源和格式，存储失败有明确返回值", () => {
   expect(() =>
     restore(backup(sample, { ...sample, source: "https://example.invalid" })),
@@ -76,7 +82,9 @@ test("Markdown 能保留嵌套围栏、输入、输出和来源", () => {
     { ...sample, code: "```python\nprint(1)\n```", language: "markdown", stdin: "2" },
     "3",
   );
-  expect(md).toContain("````markdown");
+  expect(md).toContain("````markdown lab=snippet-");
+  expect(md).toContain("```text stdin");
+  expect(md).toContain("> [!NOTE]\n> 测试");
   expect(md).toContain("\n2\n");
   expect(md).toContain("\n3\n");
   expect(md).toContain(sample.source!);

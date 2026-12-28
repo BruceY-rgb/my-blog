@@ -15,7 +15,7 @@ const pages = {
 export async function prepareEmbeds() {
   await build({
     absWorkingDir: root,
-    entryPoints: ["workbench", "lab", "commands"].map(
+    entryPoints: ["workbench", "lab", "inline", "commands"].map(
       (name) => "scripts/studio/embeds/" + name + ".tsx",
     ),
     splitting: true,

@@ -1,4 +1,5 @@
-#lab {
+#lab,
+.inline-host {
   --keyword: #b23c20;
   --func: #285cb4;
   --string: #117455;
@@ -7,7 +8,8 @@
   --lab-bg: color-mix(in srgb, var(--paper), var(--soft) 38%);
   --mono: "SFMono-Regular", Menlo, "Liberation Mono", monospace;
 }
-.night #lab {
+.night #lab,
+.night .inline-host {
   --keyword: #ff9868;
   --func: #92baff;
   --string: #86d8a9;
@@ -50,7 +52,7 @@
   color: var(--hot);
 }
 .lab-commands {
-  gap: 16px;
+  gap: 6px;
   align-self: end;
   margin-bottom: 6px;
 }
@@ -233,6 +235,37 @@
   border-radius: 24px;
   padding: 10px 19px;
   margin-left: 10px;
+}
+.lab-tools .lab-save {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lab-tools .lab-save svg {
+  color: var(--link);
+}
+.lab-tools .lab-save:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.lab-save-error {
+  display: flex;
+  align-items: center;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--keyword);
+  background: color-mix(in srgb, var(--hot) 7%, var(--paper));
+}
+.lab-save-error span {
+  flex: 1 1 18em;
+  overflow-wrap: anywhere;
+}
+.lab-save-error button {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .lab-run svg {
   color: var(--hot);
@@ -475,6 +508,7 @@
   font-size: 13px;
   gap: 14px;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .lab-statusline a {
   margin-left: auto;
@@ -693,6 +727,40 @@ body[data-view="lab"] footer {
   }
   .lab-commands .lab-action {
     padding: 8px;
+  }
+}
+@media (max-width: 485px) {
+  .lab-mast:has(.lab-menu + .lab-menu) h1 {
+    font-size: clamp(34px, 11vw, 48px);
+  }
+  .lab-commands:has(.lab-menu + .lab-menu) .lab-action {
+    padding: 9px 7px;
+    gap: 2px;
+  }
+  .lab-commands:has(.lab-menu + .lab-menu) button svg:first-child {
+    display: none;
+  }
+  .lab-commands:has(.lab-menu + .lab-menu) .lab-action.primary {
+    margin-left: 4px;
+    padding-inline: 10px;
+  }
+  .lab-top .lab-tools:has(.lab-save) {
+    gap: 4px;
+  }
+  .lab-top .lab-tools:has(.lab-save) > button,
+  .lab-top .lab-tools:has(.lab-save) .lab-menu > button {
+    gap: 5px;
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .lab-top .lab-tools:has(.lab-save) .lab-run {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 379px) {
+  .lab-commands:has(.lab-menu + .lab-menu) .lab-action svg,
+  .lab-tools .lab-save svg {
+    display: none;
   }
 }
 .lab-backup {

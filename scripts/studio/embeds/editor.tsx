@@ -117,7 +117,9 @@ export function Editor({
   language,
   reading,
   onEdit,
+  wrap = false,
 }: {
+  wrap?: boolean;
   initial: string;
   language: string;
   reading: boolean;
@@ -156,11 +158,11 @@ export function Editor({
     const screen = matchMedia("(max-width:990px)");
     const adapt = () =>
       view.current!.dispatch({
-        effects: mode.reconfigure(editing(reading, screen.matches)),
+        effects: mode.reconfigure(editing(reading, wrap || screen.matches)),
       });
     adapt();
     screen.addEventListener("change", adapt);
     return () => screen.removeEventListener("change", adapt);
-  }, [reading]);
+  }, [reading, wrap]);
   return <div className="lab-editor" ref={parent} />;
 }

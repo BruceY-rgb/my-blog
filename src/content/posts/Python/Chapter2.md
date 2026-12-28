@@ -247,8 +247,8 @@ math.radians(45)   # 角度转弧度
 
 **任务**：将若干秒转换成小时、分钟、秒
 
-<pre class="legacy-pyrun"><code>
-total_seconds = 3850
+```python lab=duration
+total_seconds = int(input())
 
 hours = total_seconds // 3600
 remaining_seconds = total_seconds % 3600
@@ -256,12 +256,19 @@ minutes = remaining_seconds // 60
 seconds = remaining_seconds % 60
 
 print(f"{total_seconds}秒 = {hours}小时{minutes}分{seconds}秒")
-# 输出：3850秒 = 1小时4分10秒
-</code></pre>
+# 输入 3850 时输出：3850秒 = 1小时4分10秒
+```
+
+```text stdin
+3850
+```
+
+> [!NOTE]
+> 先用 // 取整小时，再用 % 取剩余的秒数。把输入改成 3599 和 3600，比较结果。
 
 ### 3.5 实践项目：斜抛运动计算
 
-<pre class="legacy-pyrun"><code>
+```python lab=projectile
 import math
 
 G = 9.8
@@ -278,7 +285,7 @@ R = (v0 ** 2) * math.sin(2 * theta_radians) / G
 
 print(f"最大高度: {H_max:.2f} 米")
 print(f"水平射程: {R:.2f} 米")
-</code></pre>
+```
 
 ---
 
