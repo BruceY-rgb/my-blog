@@ -102,3 +102,160 @@ export default function Example() {
 
 关键是每秒走字，`JavaScript`的内置函数`setInterval`可以设置定时器，做到每隔一秒更新一次`state`
 
+```js
+export default function Clock() {
+    const [time, setTime] = useState(new Date().toLocaleTimeString());
+
+    // 直接在组件函数体里面启动定时器
+    setInterval(() => {
+        setTime(new Date().toLocaleTimeString());
+    }, 1000);
+
+    return <p>{time}</p>;
+}
+```
+
+> 这个写法是错误的，而且错得很有迷惑性。问题出在：**组件函数体里面的代码，每次渲染都会从头执行一遍**
+
+过程大概是：
+
+- 组件挂载，函数执行，开了一个定时器
+- 一秒后定时器调用`setTime`，触发重新渲染，函数又从头执行了一遍，又开了一个新定时器。
+- 现在有两个定时器再跑，它们又各自触发渲染...
+- 定时器越开越多，页面很快就会卡死
+
+我们真正想要的是：**定时器只在挂载完成后启动一次**，跟后续的重新渲染无关。但是组件函数体没有 **挂载时机**这个概念，它只是一遍一遍地执行。
+
+把代码挂到 **挂载完成**这个时机上，用的就是`useEffect`：
+
+```js
+export default function Clock {
+    const[time, setTime] = useState(new Date().toLocaleTimeString());
+
+    useEffect(() => {
+        // 挂载完成后启动定时器，每秒更新一次时间
+        const timer = setInterval(() => {
+            setTime(new Date().toLocaletimeString());
+        }, 1000);
+    }, []);
+
+    return <p>{time}</p>;
+}
+```
+
+`useEffect`接收两个参数
+
+- 第一个参数是一个函数，`React`会在**组件挂载、页面渲染完成之后**执行它，而不是像刚才的错误写法那样每一次渲染都要执行
+- 第二个参数是一个数组，控制这个函数之后还要不要重新执行，空数组`[]`的意思是 **只在挂载后执行一次**
+
+!!! note "useEffect这个API"
+`Effect`是 **副作用**(`Side Effect`)的意思：组件的本职工作是根据`state`渲染UI，除此之外的事情，比如启动定时器、监听键盘事件、向服务器请求数据，都属于 **副作用**
+!!!
+
+## 3. 清理函数：善后工作
+
+时钟会一直显示在页面上，看起来一切正常。但是要记得 **组件是会被卸载的**
+
+组件卸载时，`React`会把它从页面上移除、销毁它的`state`，但是 **组件启动的定时器，React并不知道，也不会替我们关掉**
+
+```js
+import { useState } from 'react';
+import Clock from './Clock';
+
+export default function App() {
+    const [show, setShow] = useState(true);
+
+    // 统计所有定时器执行的总次数，这个状态在 App 里，不随 Clock 卸载而消失
+    const [tickCount, setTickCount] = useState(0);
+
+    return (
+        <div style={{ fontFamily: 'sans-serif', padding: 8 }}>
+            <button onClick={() => setShow(!show)}>
+                {show ? '隐藏时钟' : '显示时钟'}
+            </button>
+            {show && <Clock onTick={() => setTickCount((c) => c + 1)} />}
+            <p>所有定时器总共执行了 {tickCount} 次</p>
+        </div>
+    );
+}
+```
+
+如果这样调用这个函数，当我们点击 **隐藏时钟**时，虽然时钟从页面上消失了，但是那行数字统计依然在持续增长。时钟组件已经卸载了，它启动的定时器 **却还在后台默默运行**
+
+更糟糕的是，我们再次点击 **显示时钟**的时候，新挂载的时钟又启动了一个新的定时器。多切换几次，我们会看到统计数字涨的越来越快，因为后台积攒的定时器越来越多，每个都在独立统计
+
+这就是 **资源泄露**：组件俗死了，它生前占用的资源却没人释放。`demo`里泄露的是定时器，真实项目里还可能是事件监听器、和服务器的网络连接等等，泄露多了页面就会越来越卡，最终导致页面崩溃。
+
+`useEffect`对此有一个专门的设计：`Effect`函数可以返回一个函数，叫做 **清理函数**(`Cleanup`)。`React`会在 **组件卸载之前调用它**：
+
+```js
+useEffect(() => {
+    // 组件挂载时执行这段代码
+    const timer = setInterval(() => {
+        setTime(new Date().toLovaleTimerString());
+        onClick();
+    }, 1000);
+
+    return () => clearInterval(timer);
+}, []);
+```
+
+**Effect内的代码在挂载时执行，清理函数在卸载前执行。谁申请的资源谁释放，组件走的时候把自己的摊子收拾干净**
+
+## 4. 依赖数组：控制`Effect`什么时候重新执行？
+
+到目前为止，我们的`Effect`都是指在挂载的时候执行一次。但是有的场景下，`Effect`用到的数据是会发生变化的
+
+比如给时钟加上一个设置：走字间隔可以选每一秒一次或者每三秒一次。间隔存在`delay`这个`state`理，作为`props`传给时钟组件。问题来了：**用户切换间隔时，旧的定时器必须停掉，按照新的间隔重新开一个**，光在挂载时启动一次是不够的
+
+这正是`useEffect`第二个参数的用途，它叫做 **依赖数组**，把`Effect`用到的、会变化的值放进去：
+
+```js
+export default function Clock({delay}) {
+    // ...
+
+    useEffect(() => {
+        console.log(`启动间隔${delay}ms的定时器$`);
+        const timer = setInterval(() => {
+            setTime(new Date().toLocaleTimeString());
+        }, delay);
+
+        return () => {
+            console.log(`清理间隔${delay}ms的定时器$`);
+            clearInterval(timer);
+        };
+    }, [delay]);
+
+    // ...
+}
+```
+
+依赖数组写了`[delay]`，`React`的行为就变成：每次渲染后对比`delay`的值，如果有变化，就重新执行`Effect`，如果没变化就什么都不做
+
+重新执行的顺序也很重要：**先调用上一次的清理函数，再执行新的Effect**，保证旧的定时器停掉之后新定时器才启动，不会有重叠
+
+!!! note "delay的完整流转路径"
+1. 初始状态：`App`里面有`useState(1000)`，通过`<Clock delay={delay} />`传给时钟组件
+2. **Clock挂载**：`Clock`收到`delay = 1000`，执行`Effect`——启动一个`1000ms`的定时器，同时日志里面写一条 *启动间隔1000ms的定时器*。因为依赖数组是`[delay]`。`React`记下当前依赖值是`1000`
+3. 用户点 *每3s走字*：触发`setDelay(3000)`，`App`重新渲染，新的`delay=3000`又通过`props`流进`Clock`,`Clock`也跟着重新渲染
+4. `React`对比依赖：渲染完成后，`React`发现这次`delay`和上一次记录的不一样。于是按照顺序做了两件事情
+   1. 先调用上一次的清理函数：日志写「清理间隔 1000ms 的定时器」，clearInterval 关掉旧定时器
+   2. 再执行 **新的Effect本体**：日志写「启动间隔 3000ms 的定时器」，开一个新定时器
+5. 用户点无关按钮：`count`变了，`App`和`Clock`照样重新渲染，但是`React`一对比，`delay`还是3000，没有发生变化，所以`Effect`完全不动(**重新渲染不等于重跑Effect**)
+!!!
+
+再点几下那个 **无关按钮**，它会触发重新渲染(`count`变了)，但是日志里面一条新纪录都没有，因为`delay`没变，`React`就不会动这个`Effect`。重新渲染不等于重跑`Effect`，只有依赖变了才会重跑
+
+现在可以把依赖数组的三种写法放在一起了：
+
+- 不写第二个参数：每次渲染后都执行`Effect`，很少用，容易写出死循环
+- 空数组`[]`：只在挂载后执行一次，卸载之前执行清理函数
+- `[a,b]`:挂载后执行一次，之后`a`或者`b`变了就会先执行清理函数，然后再重跑`useEffect`内部的代码
+
+说起来稍微有点复杂，但是实际开发的时候规则只有一条：**Effect里面用到了哪些会变化的值(state、props)，就把它们放进依赖数组，一个都没用到，那就是空数组**
+
+!!! note
+- 组件有生命周期：挂载出现、更新变化、卸载失效，`state`的寿命和组件绑定，卸载时一起销毁
+- 生命周期是`React`自动推进的时间轴，`useEffect`是往时间轴上挂代码的钩子：`Effect`本体在挂载后执行，清理函数在卸载之前执行，依赖数组控制更新时要不要先清理再重跑
+- 谁申请资源谁释放：`Effect`里面启动的定时器、加上的事件监听，都要在清理函数里对应地关掉
+!!!
