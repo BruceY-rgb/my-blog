@@ -62,7 +62,7 @@ website/
 
 <iframe
   src="/my-blog/embed/use-state/"
-  title="浏览器 History API 迷你路由互动演示"
+  title="用 useState 切换页面的互动代码演示"
   loading="lazy"
   allow="fullscreen"
   allowfullscreen
@@ -70,7 +70,7 @@ website/
   height="900"
   style="display: block; width: 100%; margin: 2rem 0; border: 1px solid #d7dbe0;"
 >
-  <a href="/my-blog/embed/mini-route/" target="_blank" rel="noopener">打开互动代码演示</a>
+  <a href="/my-blog/embed/use-state/" target="_blank" rel="noopener">打开互动代码演示</a>
 </iframe>
 
 
@@ -129,7 +129,7 @@ export default function App() {
 
 <iframe
   src="/my-blog/embed/mini-route/"
-  title="用 useState 切换页面的互动代码演示"
+  title="浏览器 History API 迷你路由互动演示"
   loading="lazy"
   allow="fullscreen"
   allowfullscreen
@@ -137,7 +137,7 @@ export default function App() {
   height="900"
   style="display: block; width: 100%; margin: 2rem 0; border: 1px solid #d7dbe0;"
 >
-  <a href="/my-blog/embed/use-state/" target="_blank" rel="noopener">打开互动代码演示</a>
+  <a href="/my-blog/embed/mini-route/" target="_blank" rel="noopener">打开互动代码演示</a>
 </iframe>
 
 

@@ -103,7 +103,7 @@ class ExampleChainingHashMap:
 
 1. 使用了泛型，可以存储任意类型的`key`和`value`
 2. 底层的`table`数组会根据负载因子动态扩容
-3. 使用了之前[哈希表基础](source/_posts/leetcode/hashtable.md)中提到的`hash`函数，利用`key`的`hashCode()`方法和`table.length`来计算哈希值
+3. 使用了之前[哈希表基础](/my-blog/2026/08/26/leetcode/hashtable/)中提到的`hash`函数，利用`key`的`hashCode()`方法和`table.length`来计算哈希值
 4. 实现了`keys()`方法，可以返回哈希表中所有的`key`
 
 为了方便，我直接用标准库的链表容器，这样就无需手动处理增删表节点的操作了。
