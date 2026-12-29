@@ -256,7 +256,21 @@ function Results() {
               <div className={"bar-item" + (active ? " current" : "")}>
                 {item.icon}
                 <span>
-                  {item.name}
+                  {item.id === "about" ? (
+                    <>
+                      关于{" "}
+                      <svg
+                        className="signature"
+                        viewBox="0 0 565 246"
+                        role="img"
+                        aria-label="BruceY"
+                      >
+                        <use href="#brucey" />
+                      </svg>
+                    </>
+                  ) : (
+                    item.name
+                  )}
                   {item.subtitle && <small>{item.subtitle}</small>}
                 </span>
                 {active && <b aria-hidden="true">↵</b>}

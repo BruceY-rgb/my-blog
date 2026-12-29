@@ -1,3 +1,9 @@
-<header class="shell"><a href="{{ site.Home.RelPermalink }}" class="logo" aria-label="BruceY 首页"><svg viewBox="0 0 64 40" fill="currentColor" aria-hidden="true"><path d="M2 3h19c8 0 12 4 12 9 0 4-2.5 6.6-6.8 7.6 4.8.5 8 3.8 8 8.2C34.2 34 29.7 37 22 37H2zm11 8v6h6c4.4 0 4.4-6 0-6zm0 12v6h7c4.4 0 4.4-6 0-6z" fill-rule="evenodd"/><path d="M28 3h12l6.4 12L53 3h11L51.5 24v13H41V24z"/></svg></a>
+<header class="shell">
+  <a href="{{ site.Home.RelPermalink }}" class="logo" aria-label="BruceY 首页">
+    <svg viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M2 3h66l13 12v21l-6 6.5 10.5 9V63l-5 7-10.7-15.5h2.8V36.8H38.8v17.7h-7.3v18H49l3.2-3.8 14.1 20.6V93H2V72.5h7.5V21H2Zm29.5 17v14h23l3.5-3.5v-7L54.5 20Z"/>
+      <path fill="#f65e0a" d="M41 39h29.4v13.3h-4.5L81 74l15-22h-6.5V35H126v17h-7.2L94 88v18h13v19H56v-19h12.5V88.2L43.7 52.3H41Z"/>
+    </svg>
+  </a>
 <nav aria-label="主导航"><a href="{{ site.Home.RelPermalink }}" data-nav="home" {{ if eq . "home" }}aria-current="page" class="on"{{ end }}>首页</a><a href="{{ "archives/" | relURL }}" data-nav="archive" {{ if eq . "archive" }}aria-current="page" class="on"{{ end }}>归档</a><a href="{{ "playground/" | relURL }}" data-nav="lab" {{ if eq . "lab" }}aria-current="page" class="on"{{ end }} aria-label="代码实验室">实验室</a><a href="{{ "about/" | relURL }}" data-nav="about" {{ if eq . "about" }}aria-current="page" class="on"{{ end }}>关于</a></nav>
 <div class="actions">{{ if not (in (slice "home" "archive" "marks" "search") .) }}<button class="icon command-trigger" data-commands title="搜索与命令" aria-label="搜索与命令" aria-haspopup="dialog">{{ partial "studio/icon.html" "search" }}</button>{{ end }}<a href="{{ "saved/" | relURL }}" data-nav="marks" {{ if eq . "marks" }}aria-current="page" {{ end }} aria-label="收藏夹" title="收藏夹" class="icon">{{ partial "studio/icon.html" "mark" }}<span>收藏</span></a><button id="theme" class="icon" title="切换深浅模式" aria-label="切换深浅模式">{{ partial "studio/icon.html" "sun" }}{{ partial "studio/icon.html" "moon" }}</button></div></header>

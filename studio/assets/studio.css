@@ -141,7 +141,7 @@ header.shell {
   margin-right: 18px;
 }
 .logo svg {
-  width: 49px;
+  width: 43px;
 }
 header nav {
   gap: 38px;
@@ -203,52 +203,38 @@ main {
   min-height: 76vh;
 }
 .hero {
-  padding: clamp(82px, 6.7vw, 119px) 0 clamp(48px, 4.4vw, 74px);
+  padding: clamp(38px, 3.8vw, 66px) 0 clamp(48px, 4.4vw, 74px);
   text-align: center;
 }
 .mast {
   position: relative;
-  display: table;
+  width: min(94%, clamp(340px, 39vw, 505px));
   margin: auto;
-  font-size: clamp(96px, 10.5vw, 160px);
-  line-height: 0.95;
-  letter-spacing: -0.025em;
-  font-weight: 800;
   user-select: none;
-  padding-right: 0.035em;
 }
 .word {
-  font-variation-settings:
-    "wght" 770,
-    "opsz" 87,
-    "wdth" 100;
-  display: block;
+  width: 100%;
   transform-origin: 50% 86%;
-  transition:
-    transform 0.5s var(--ease),
-    font-variation-settings 0.45s var(--ease);
+  transition: transform 0.5s var(--ease);
 }
 .mast.engaged .word {
-  font-variation-settings:
-    "wght" 690,
-    "opsz" 42,
-    "wdth" 96;
-  transform: skewX(-5deg) scaleX(1.04);
+  transform: rotate(-1deg) scale(1.015);
 }
-.word em {
-  color: var(--hot);
-  font-style: normal;
-  margin-left: -0.015em;
+.signature {
+  display: inline-block;
+  width: 4.9em;
+  height: auto;
+  vertical-align: middle;
+  color: var(--ink);
 }
 .cat {
   position: absolute;
   z-index: 1;
   width: 36%;
-  left: 36.5%;
-  bottom: 61%;
-  transform-origin: 50% 90%;
+  left: 35%;
+  top: -2%;
+  transform: rotate(-4deg);
   line-height: 0;
-  transition: transform 0.32s var(--ease);
   color: var(--ink);
 }
 .cat svg {
@@ -1231,7 +1217,7 @@ footer div {
     left: 47%;
   }
   .logo svg {
-    width: 39px;
+    width: 35px;
   }
   .actions span,
   #key {
@@ -1241,10 +1227,7 @@ footer div {
     gap: 3px;
   }
   .hero {
-    padding: 80px 0 46px;
-  }
-  .mast {
-    font-size: clamp(73px, 21vw, 108px);
+    padding: 40px 0 46px;
   }
   .sub {
     font-size: 15px;
@@ -1462,7 +1445,7 @@ footer div {
     gap: 3px;
   }
   .hero {
-    padding: 66px 0 38px;
+    padding: 34px 0 38px;
   }
   .actions {
     gap: 0;
@@ -1472,7 +1455,7 @@ footer div {
     left: 45%;
   }
   .logo svg {
-    width: 35px;
+    width: 31px;
   }
   .search {
     gap: 7px;
@@ -1492,12 +1475,6 @@ footer div {
   .engaged .tail,
   :is(.tile, .row) > a:hover .cover img {
     transform: none;
-  }
-  .mast.engaged .word {
-    font-variation-settings:
-      "wght" 770,
-      "opsz" 87,
-      "wdth" 100;
   }
 }
 /* Studio shell and OINK markup */

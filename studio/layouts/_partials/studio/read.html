@@ -18,7 +18,7 @@
   <article class="maintext">
     <div class="eyebrow"><a href="{{ "archives/" | relURL }}?topic={{ .Params.topic }}">{{ .Params.topic }}</a></div>
     <h1 class="posttitle">{{ .Title }}</h1>
-    <div class="readmeta">BruceY<span>/</span>{{ if eq .Date.Year 1970 }}日期待补{{ else }}{{ .Date.Format "2006.01.02" }}{{ end }}
+    <div class="readmeta"><svg class="signature" viewBox="0 0 565 246" role="img" aria-label="{{ site.Title }}"><use href="#brucey"/></svg><span>/</span>{{ if eq .Date.Year 1970 }}日期待补{{ else }}{{ .Date.Format "2006.01.02" }}{{ end }}
       {{ if not .Params.emptybody }}<span>/</span>约 {{ math.Max 1 .ReadingTime }} 分钟{{ end }}</div>
     {{ with .Params.authors }}<p class="minor">{{ . }}{{ with $.Params.venue }} · {{ . }}{{ end }}</p>{{ end }}
     {{ if $hasToc }}<div class="mobiletoc"><details><summary>本文目录</summary><div class="toc">{{ replace $toc "TableOfContents" "MobileContents" | safeHTML }}</div></details></div>{{ end }}

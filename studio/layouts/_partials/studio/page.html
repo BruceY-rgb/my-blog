@@ -21,7 +21,7 @@
   {{ end }}
   {{ if or hugo.IsServer (in (slice "marks" "search" "lab" "missing") $view) }}<meta name="robots" content="noindex">{{ end }}
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ "rss.xml" | relURL }}">
-  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
+  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}?v=by">
   <link rel="preload" as="font" href="{{ "fonts/bricolage.woff2" | relURL }}" type="font/woff2" crossorigin>
   <script>
     try {
@@ -50,7 +50,7 @@
     {{ end }}
   </main>
   <footer class="shell">
-    <span>© {{ now.Year }} {{ site.Title }}</span>
+    <span>© {{ now.Year }} <svg class="signature" viewBox="0 0 565 246" role="img" aria-label="{{ site.Title }}"><use href="#brucey"/></svg></span>
     <div>
       <a href="{{ "tags/" | relURL }}">标签</a>
       <a href="{{ site.Params.github }}" target="_blank" rel="noopener">GitHub ↗</a>
