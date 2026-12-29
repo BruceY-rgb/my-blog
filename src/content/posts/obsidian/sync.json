@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "posts": {
+    "build-systems-a-la-carte": {
+      "date": "2026-12-29"
+    },
+    "components-of-agent-memory": {
+      "date": "2026-12-29"
+    },
+    "deepseek-harness-loop": {
+      "date": "2026-12-29"
+    },
+    "dreaming-dynamic-workflow": {
+      "date": "2026-12-29"
+    },
+    "evoontology": {
+      "date": "2026-12-29"
+    },
+    "know-your-context-bank": {
+      "date": "2026-12-29"
+    },
+    "ontology-agent-roadmap": {
+      "date": "2026-12-29"
+    },
+    "ontology-development-scope": {
+      "date": "2026-12-29"
+    },
+    "openintelligentui": {
+      "date": "2026-12-29"
+    },
+    "openintelligentui-agent-loop": {
+      "date": "2026-12-29"
+    },
+    "unidataagent": {
+      "date": "2026-12-29"
+    }
+  },
+  "files": {
+    "build-systems-a-la-carte.md": "6981d39e8e78f55ddc6dd2a88508922a3ba4871aaed9e75201696a82544d990a",
+    "components-of-agent-memory.md": "ebee19d250faac716f936764249c439a3b56011a59eb975a59d97877046bfed8",
+    "deepseek-harness-loop.md": "08ca9b73272c484793f6496d32276580ae94c8aeaa7b397b15556cfb8bdf7b6b",
+    "dreaming-dynamic-workflow.md": "1abd69d96dea00d7fae42926bee065ad0a399efb2844ba781e2b6ed87bf74214",
+    "evoontology.md": "f03aeb338f7f22b18a6c5f9f8038918751aa41ad3c4d2f53e1bc622977d11471",
+    "know-your-context-bank.md": "237af5a2b701164e346d34bea5674775c07a929da3d4e67b5b03614e982f6da6",
+    "media/0329a17ac9eb837f2086fb7f.png": "0329a17ac9eb837f2086fb7f0562ac1aeaed5b316f8f899a952a3bf8a47a7203",
+    "media/1bb847207b5fca86b1bf8c94.png": "1bb847207b5fca86b1bf8c94936b3cf2f04775074c9007140de1ce80aedc6b24",
+    "media/1c7fb53295c70ff071392453.png": "1c7fb53295c70ff071392453b7c218bde937c6302ee60b6fe2014e79bc802141",
+    "media/2478db5a6fac9376b867ce31.png": "2478db5a6fac9376b867ce318d84e54434d538edc681503e93b31f586ff2b360",
+    "media/257c0ec8eb79bbed09603600.png": "257c0ec8eb79bbed09603600a5492083fcf5cadfd0d4980df81e8db81cb83638",
+    "media/2ad2330dbad4c6c10b2baa2f.png": "2ad2330dbad4c6c10b2baa2f20068ea505264dc2f0cf788028d675e54114de33",
+    "media/38bb341fee1deb43e48d8dfb.png": "38bb341fee1deb43e48d8dfbd980568f4a343cbf197078b2846aa1f421d50249",
+    "media/3e3cab217925397333fb924b.png": "3e3cab217925397333fb924b1ed4e0e3be97b9eb497d35089ba8f59e06bcf4d5",
+    "media/4554224f689f86cbe1a90ae7.png": "4554224f689f86cbe1a90ae79470181205ab7c83c9ed614f05d6e65f2baed42d",
+    "media/46db4d2eec007ac896bee60b.png": "46db4d2eec007ac896bee60bd18af6d1f7fb3e399a75adcd57a28b4bc2088edb",
+    "media/495b9fac75a4fa1ae43fcd8f.png": "495b9fac75a4fa1ae43fcd8f3b54a28ff8913086bb322f0240709cd6f916d709",
+    "media/5204dac7642441a28f2be2e9.png": "5204dac7642441a28f2be2e921e87588159de0e16990860247307bad8c13cf00",
+    "media/535a23f8279c47656f7f3dd6.png": "535a23f8279c47656f7f3dd6d07ac98c80f1a04d0f57230f868b19356b9a9639",
+    "media/62fb95b0aef0bcd2d36dba35.png": "62fb95b0aef0bcd2d36dba35e56f385c519f7edef90d0dd87ae2ef7fc3a1a69a",
+    "media/6cad8fc93665a3e50ed5972d.png": "6cad8fc93665a3e50ed5972d156b5a49d88791cbcd980e100149eb486b41d112",
+    "media/75658ded5b7c5917deff8b8f.png": "75658ded5b7c5917deff8b8ffa31a9048fe232dc95f7ce12c9773c91115f3213",
+    "media/7a7ea10292442634c232606f.png": "7a7ea10292442634c232606f8d5f6585fd9b5e271da50c2208f778116ab30384",
+    "media/81df07e1e398e7e3551a6aa5.png": "81df07e1e398e7e3551a6aa54f14466f3c31e12179afb792ed860426c48d3e14",
+    "media/823bade851918f28528986ab.png": "823bade851918f28528986ab80877dbf9fd4e8aa6bc60bb7c890b4ab153675fb",
+    "media/861133a0c7569079dff25c7f.png": "861133a0c7569079dff25c7f0bc16fa22cf381946e507ecdcfd35ca81ff89566",
+    "media/8a485d61de837b94a7993e56.png": "8a485d61de837b94a7993e56e5b2fd2f12e65e81f8fa1b8cb3e0549e6c8a96cb",
+    "media/9b3f12bdef038145262f235c.png": "9b3f12bdef038145262f235c52e3b4482e82c77447f582f0adcfdb40eb2eeba3",
+    "media/9c53062a99796c6f24d5acc0.png": "9c53062a99796c6f24d5acc03265080a69f499846a14db3f46e5dab8170748bb",
+    "media/9e4f87f3db6ed0f071df38ad.png": "9e4f87f3db6ed0f071df38ad57ea38add0ba80564ee6feea78d5f955b147043d",
+    "media/a85ba949116928f236a56b99.png": "a85ba949116928f236a56b99d06b91206145cfe532d46d56b2f23b00d5217f8d",
+    "media/b6ca012895aee88883614fb1.png": "b6ca012895aee88883614fb1101880cbb351342886b9f92f4a52d53e8ae7b0b3",
+    "media/c72502f2e809157a763b2c86.png": "c72502f2e809157a763b2c86eb69709a597e3b0aaa6407c0d874d8ff275dbdad",
+    "media/d2ab5be908b6ee86a73abe3c.png": "d2ab5be908b6ee86a73abe3cfcfff1a41781a8dc52c5c2e904058e6abf8a0834",
+    "media/dc944c944979e15313a2b755.png": "dc944c944979e15313a2b75590f91fe12eb90582330ff92405bbc793c24bd137",
+    "media/deb4b6e2370dfec37c51c177.png": "deb4b6e2370dfec37c51c17762d8d80dce6e81f6bede9367676b98a6f39be954",
+    "media/e378572e16221e46faf42e0b.png": "e378572e16221e46faf42e0b87dd1008b31514846c601605f18a9daa392f0aaf",
+    "media/f7132a409be4ea0ae4f41fd7.png": "f7132a409be4ea0ae4f41fd7dd226f9da811213ef6d2fd41c3fbad9ef6aa0a84",
+    "ontology-agent-roadmap.md": "b820cf5a661492a5d03836f2dba9ca427820ea53bb5187ffa6378718552226a0",
+    "ontology-development-scope.md": "8f42b2d43c656541fb2322ab9c807db0e055f86caee2d001ef772d44b9b96a0a",
+    "openintelligentui-agent-loop.md": "57549d5365a878f7af3b35ff8b3e2830d20997395271f6c4cf1e821c4a1bd8e9",
+    "openintelligentui.md": "e97aa94632d4927c6d04ccad9874b0f5a48658082638ed5dc29cd97c310db972",
+    "unidataagent.md": "1efc6886798290855638d62398806e54c782bfe1175e2478c89815a39230bdc9"
+  }
+}
